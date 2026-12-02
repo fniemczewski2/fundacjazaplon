@@ -225,8 +225,8 @@ export default function DonateCard({ title = 'Wspieram' }: Readonly<Props>) {
             </div>
 
             <p className="field-hint mt-4 text-center leading-relaxed">
-              Wpłacając, zgadzasz się na przetwarzanie danych w&nbsp;celu obsługi darowizny.
-              Szczegóły: <PrivacyPolicyLink black />
+              Dane podane przy wpłacie przetwarzamy w&nbsp;celu obsługi darowizny. Szczegóły:{' '}
+              <PrivacyPolicyLink black />
             </p>
 
             {stripeError && (

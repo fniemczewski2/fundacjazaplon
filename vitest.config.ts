@@ -4,7 +4,7 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   test: {
     environment: 'node',
-    include: ['shared/**/*.test.ts', 'api/**/*.test.ts', 'src/lib/**/*.test.ts'],
+    include: ['shared/**/*.test.ts', 'api/**/*.test.ts', 'src/**/*.test.ts'],
     env: {
       AGREEMENTS_SECRET: 'test-secret-do-not-use-in-production',
       // 32 bajty (same zera) w base64 - wyłącznie na potrzeby testów.

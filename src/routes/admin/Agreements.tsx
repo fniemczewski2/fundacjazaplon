@@ -1,4 +1,5 @@
 // src/routes/admin/Agreements.tsx
+import { KRK_RETENTION_YEARS, krkMayBeDeleted, krkRetentionUntil } from '../../../shared/retention';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { FiCheck, FiCircle } from 'react-icons/fi';
@@ -389,7 +390,7 @@ export default function AdminAgreements() {
   };
   const deleteKrk = async (row: AgreementRow) => {
     const ok = await confirm(
-      'Plik z informacją z KRK zostanie trwale usunięty. Zapis o dokonanej weryfikacji zostanie w systemie.',
+      'Okres przechowywania pliku KRK (5 lat po zakończeniu umowy) minął. Plik zostanie trwale usunięty, a zapis o dokonanej weryfikacji zostanie w systemie.',
       { title: 'Usuń plik KRK', confirmLabel: 'Usuń' },
     );
     if (ok) await run(row, 'delete-krk', 'Plik KRK usunięty');
@@ -692,7 +693,8 @@ export default function AdminAgreements() {
                       )}
                       {r.krk_file_path &&
                         r.krk_verified_at &&
-                        ['signed', 'completed'].includes(r.status) && (
+                        ['signed', 'completed'].includes(r.status) &&
+                        (krkMayBeDeleted(r.end_date) ? (
                           <button
                             type="button"
                             disabled={busy}
@@ -701,7 +703,13 @@ export default function AdminAgreements() {
                           >
                             Usuń plik KRK
                           </button>
-                        )}
+                        ) : (
+                          <span className="muted self-center text-sm">
+                            {krkRetentionUntil(r.end_date)
+                              ? `Plik KRK przechowujemy do ${fmtDay(krkRetentionUntil(r.end_date))}`
+                              : `Plik KRK przechowujemy ${KRK_RETENTION_YEARS} lat po zakończeniu umowy (brak daty zakończenia)`}
+                          </span>
+                        ))}
                       <button
                         type="button"
                         className="btn btn-ghost"

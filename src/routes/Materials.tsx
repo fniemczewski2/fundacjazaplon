@@ -207,7 +207,9 @@ export default function Materials() {
             </button>
 
             <p className="field-hint text-center">
-              Zapisując się, akceptujesz naszą <PrivacyPolicyLink black />
+              Zapisując się, zgadzasz się na wysyłkę materiału oraz informacji o&nbsp;działaniach
+              Fundacji na podany adres e-mail. Zgodę możesz wycofać w&nbsp;każdej chwili. Szczegóły:{' '}
+              <PrivacyPolicyLink black />
             </p>
           </form>
         )}

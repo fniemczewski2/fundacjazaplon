@@ -116,8 +116,9 @@ export default function NewsletterCard() {
         )}
 
         <p className="field-hint mt-6 leading-relaxed">
-          Zapisując się, zgadzasz się na przetwarzanie danych w&nbsp;celach marketingowych.
-          Szczegóły: <PrivacyPolicyLink black />
+          Zapisując się, zgadzasz się na wysyłkę informacji o&nbsp;działaniach Fundacji na podany
+          adres e-mail. Zgodę możesz wycofać w&nbsp;każdej chwili. Szczegóły:{' '}
+          <PrivacyPolicyLink black />
         </p>
       </div>
     </div>

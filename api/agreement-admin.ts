@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { KRK_RETENTION_YEARS, krkMayBeDeleted, krkRetentionUntil } from '../shared/retention.js';
 import { authenticateAdmin } from './_lib/auth.js';
 import { sendGraphMail } from './_lib/graph.js';
 import { FINAL_LINK_DAYS, INVITE_DAYS, DAY_MS, NOTE_MAX, siteUrl } from './_lib/config.js';
@@ -242,6 +243,14 @@ async function deleteKrk(
   if (!row.krk_file_path) return sendJson(res, 409, { error: 'Brak pliku KRK do usunięcia.' });
   if (!row.krk_verified_at)
     return sendJson(res, 409, { error: 'Najpierw potwierdź weryfikację KRK.' });
+  if (!krkMayBeDeleted(row.end_date)) {
+    const until = krkRetentionUntil(row.end_date);
+    return sendJson(res, 409, {
+      error: until
+        ? `Plik KRK obowiązuje przechowywać do ${until} (${KRK_RETENTION_YEARS} lat po zakończeniu umowy).`
+        : 'Plik KRK obowiązuje przechowywać przez 5 lat po zakończeniu umowy, a umowa nie ma daty zakończenia.',
+    });
+  }
 
   await removeFile(db, row.krk_file_path);
   const now = new Date().toISOString();

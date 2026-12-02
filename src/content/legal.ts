@@ -4,7 +4,13 @@
  */
 export type LegalSection = { heading: string; paragraphs?: string[]; items?: string[] };
 
-export const LEGAL_UPDATED = '12 listopada 2026 r.';
+export const LEGAL_UPDATED = '29 listopada 2026 r.';
+
+// DO WERYFIKACJI PRAWNIKA (teksty niżej opisują faktyczne działanie serwisu, ale nie są potwierdzone prawnie):
+//  - art. 10 RODO: konkretny przepis (oraz podstawa 5-letniego przechowywania pliku KRK po zakończeniu umowy) upoważniający do przetwarzania zaświadczenia o niekaralności (sekcja 2),
+//  - rola Stripe i Microsoftu: powierzenie czy odrębny administrator, umowy powierzenia (sekcja 3),
+//  - okresy przechowywania umów i dowodów podpisu (sekcja 4),
+//  - podstawa zgody na cookies: art. 399 Prawa komunikacji elektronicznej (sekcja 6).
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {
@@ -17,42 +23,66 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: '2. Cele, podstawy prawne i zakres danych',
     items: [
-      'Formularz kontaktowy (imię i nazwisko, e-mail, treść wiadomości): odpowiedź na wiadomość, art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes: obsługa korespondencji).',
-      'Newsletter i pobieranie materiałów (imię, e-mail): wysyłka informacji o działaniach Fundacji, art. 6 ust. 1 lit. a RODO (zgoda). Zapis wymaga potwierdzenia w wiadomości e-mail.',
-      'Darowizny online (imię, e-mail, kwota): obsługa darowizny i potwierdzenie wpłaty, art. 6 ust. 1 lit. b i c RODO. Dane płatnicze przetwarza operator płatności Stripe, Fundacja nie widzi numeru karty.',
-      'Rozliczenia faktur (e-mail, cel wydatku, kwota, numer rachunku, plik faktury lub numer KSeF): weryfikacja i zwrot wydatku, art. 6 ust. 1 lit. b i c RODO.',
-      'Umowy wolontariackie (dane identyfikacyjne i kontaktowe, numer PESEL, data urodzenia, numer rachunku, a w przypadkach wymaganych przepisami także informacje z rejestrów dotyczące ochrony małoletnich): zawarcie i wykonanie umowy oraz obowiązki prawne, art. 6 ust. 1 lit. b i c RODO. Numer PESEL jest przechowywany w postaci zaszyfrowanej.',
+      'Formularz kontaktowy (imię i nazwisko, e-mail, treść wiadomości): odpowiedź na wiadomość, art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes: obsługa korespondencji). Wiadomość trafia na skrzynkę e-mail Fundacji i nie jest zapisywana w bazie serwisu.',
+      'Newsletter i pobieranie materiałów (imię, e-mail): wysyłka wybranych materiałów i informacji o działaniach Fundacji, art. 6 ust. 1 lit. a RODO (zgoda). Zapis wymaga potwierdzenia w wiadomości e-mail. Zgodę możesz wycofać w każdej chwili, w tym linkiem w stopce wiadomości.',
+      'Darowizny online (imię, e-mail, kwota; przy wpłacie cyklicznej także identyfikator klienta w Stripe): obsługa darowizny i potwierdzenie wpłaty, art. 6 ust. 1 lit. b i c RODO. Dane płatnicze (w tym numer karty) wprowadzasz na stronie Stripe, Fundacja ich nie widzi. Wpłatą cykliczną zarządzasz (anulowanie, zmiana karty) przez panel Stripe, do którego prowadzi link z potwierdzenia lub strona /subskrypcja. Zgoda na informacje o działaniach Fundacji jest dobrowolna, niezależna od wpłaty (art. 6 ust. 1 lit. a RODO).',
+      'Rozliczenia faktur (imię i nazwisko, e-mail, cel wydatku, kwota, numer rachunku, plik faktury lub numer KSeF): weryfikacja i zwrot wydatku, art. 6 ust. 1 lit. b i c RODO. Faktura może zawierać dane osobowe innych osób, np. kontrahenta.',
+      'Umowy wolontariackie i zlecenia (imię i nazwisko, e-mail, telefon, adres zamieszkania, numer PESEL, data urodzenia, numer rachunku, zakres i warunki współpracy, zgody i oświadczenia): zawarcie i wykonanie umowy oraz obowiązki prawne (m.in. podatkowe i ubezpieczeniowe), art. 6 ust. 1 lit. b i c RODO. Numer PESEL jest przechowywany w postaci zaszyfrowanej. Zgody dodatkowe (np. wizerunek, informacje o działaniach Fundacji) są dobrowolne i oparte na art. 6 ust. 1 lit. a RODO.',
+      'Wolontariat osób małoletnich: dane osoby małoletniej podaje jej rodzic lub opiekun prawny, który także składa zgody i podpisuje dokumenty. Przetwarzamy wtedy również jego imię i nazwisko, e-mail, telefon i stopień pokrewieństwa lub rodzaj opieki.',
+      'Weryfikacja osób pracujących z małoletnimi (zaświadczenie o niekaralności i sprawdzenie w rejestrze, gdy przepisy tego wymagają): wykonanie obowiązku prawnego dotyczącego ochrony małoletnich, art. 6 ust. 1 lit. c oraz art. 10 RODO. Plik zaświadczenia przechowujemy przez 5 lat po zakończeniu umowy, a następnie usuwamy; po usunięciu w systemie zostaje tylko data wystawienia, data weryfikacji i data usunięcia pliku.',
+      'Podpis elektroniczny dokumentów (kod jednorazowy wysyłany e-mailem): zapisujemy czas podpisu, adres IP i dane przeglądarki (user-agent) oraz skrót treści dokumentu, jako dowód złożenia podpisu i zachowania integralności dokumentu, art. 6 ust. 1 lit. f RODO (prawnie uzasadniony interes: dochodzenie lub obrona roszczeń). Adres IP jest umieszczany w dokumencie potwierdzającym podpis.',
       'Statystyki odwiedzin (Google Analytics): analiza korzystania z serwisu, art. 6 ust. 1 lit. a RODO (zgoda). Bez zgody skrypt Google nie jest ładowany.',
-      'Bezpieczeństwo serwisu (skrót adresu IP, rodzaj zdarzenia): ochrona przed nadużyciami i atakami, art. 6 ust. 1 lit. f RODO.',
+      'Bezpieczeństwo serwisu (skrót adresu IP, rodzaj zdarzenia, czas): limity żądań, ochrona przed nadużyciami i atakami oraz wykrywanie prób włamania, art. 6 ust. 1 lit. f RODO. Skrót jest tworzony kluczem znanym wyłącznie Fundacji, więc nadal stanowi dane osobowe, ale nie ujawnia adresu IP.',
     ],
   },
   {
     heading: '3. Odbiorcy danych',
     paragraphs: [
-      'Dane mogą być powierzane podmiotom, które świadczą Fundacji usługi techniczne: Supabase (baza danych i pliki), Vercel (hosting), Microsoft (poczta e-mail), MailerLite (newsletter), Stripe (płatności), Cloudflare (ochrona formularzy Turnstile) oraz, po wyrażeniu zgody, Google (statystyki).',
+      'Dane mogą być powierzane podmiotom, które świadczą Fundacji usługi techniczne: Supabase (baza danych i pliki), Vercel (hosting i logi serwera), Upstash (liczniki limitów żądań, zawierają wyłącznie skrót adresu IP), Microsoft (poczta e-mail oraz logowanie osób z zespołu), MailerLite (newsletter), Cloudflare (ochrona formularzy Turnstile) oraz, po wyrażeniu zgody, Google (statystyki). Dane dotyczące rozliczeń mogą być udostępniane podmiotowi obsługującemu księgowość Fundacji.',
+      'Stripe przetwarza dane płatnicze także we własnym imieniu, jako odrębny administrator, na zasadach opisanych w jego polityce prywatności.',
+      'Zdjęcia z profilu Fundacji na Instagramie wyświetlane w serwisie są pobierane przez Twoją przeglądarkę bezpośrednio z serwerów Meta (domeny cdninstagram.com i fbcdn.net), więc Meta widzi Twój adres IP. Fundacja nie przekazuje Meta żadnych innych danych, a przeglądarka nie wysyła adresu strony (referrer).',
       'Część tych podmiotów może przetwarzać dane poza Europejskim Obszarem Gospodarczym. Wówczas przekazanie opiera się na decyzji Komisji Europejskiej o odpowiednim stopniu ochrony albo na standardowych klauzulach umownych.',
+      'Dane nie są sprzedawane ani wykorzystywane do zautomatyzowanego podejmowania decyzji, w tym profilowania, wywołujących wobec Ciebie skutki prawne.',
     ],
   },
   {
     heading: '4. Okres przechowywania',
-    paragraphs: [
-      'Dane przechowujemy przez czas niezbędny do realizacji celu, a następnie przez okres wynikający z przepisów (w szczególności księgowych i podatkowych) lub do przedawnienia roszczeń. Dane przetwarzane na podstawie zgody przechowujemy do jej wycofania.',
+    items: [
+      'Wiadomości z formularza kontaktowego: do czasu zakończenia sprawy, a następnie do przedawnienia ewentualnych roszczeń.',
+      'Newsletter: do wycofania zgody.',
+      'Darowizny, rozliczenia faktur i dokumenty księgowe: przez okres wymagany przepisami podatkowymi i o rachunkowości (co do zasady 5 lat od końca roku obrotowego, w którym operacja została ostatecznie rozliczona).',
+      'Umowy wolontariackie i zlecenia wraz ze zgodami i dowodami podpisu: przez czas trwania współpracy, a następnie do przedawnienia roszczeń i upływu terminów wynikających z przepisów podatkowych i ubezpieczeniowych.',
+      'Plik zaświadczenia o niekaralności: 5 lat po zakończeniu umowy, następnie jest usuwany.',
+      'Zdarzenia bezpieczeństwa (skrót adresu IP, rodzaj zdarzenia): do 12 miesięcy, następnie są usuwane automatycznie. Liczniki limitów żądań: do jednej godziny od zapisu.',
+      'Dane przetwarzane na podstawie zgody: do jej wycofania, a po wycofaniu tylko tak długo, jak jest to potrzebne do wykazania, że zgoda była udzielona.',
     ],
   },
   {
     heading: '5. Twoje prawa',
     paragraphs: [
-      'Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia oraz sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie. Zgodę możesz wycofać w dowolnym momencie, bez wpływu na zgodność z prawem przetwarzania sprzed jej wycofania.',
-      'Masz prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).',
-      'Podanie danych w formularzach jest dobrowolne, ale niezbędne do realizacji danej czynności.',
+      'Masz prawo dostępu do danych, ich sprostowania, usunięcia, ograniczenia przetwarzania, przenoszenia (gdy przetwarzamy je na podstawie zgody lub umowy) oraz sprzeciwu wobec przetwarzania opartego na prawnie uzasadnionym interesie. Zgodę możesz wycofać w dowolnym momencie, bez wpływu na zgodność z prawem przetwarzania sprzed jej wycofania.',
+      'Żeby skorzystać z praw, napisz na biuro@zaplon.org.pl. Masz prawo wnieść skargę do Prezesa Urzędu Ochrony Danych Osobowych (ul. Stawki 2, 00-193 Warszawa).',
+      'Podanie danych w formularzach jest dobrowolne, ale niezbędne do realizacji danej czynności. Dla umów wolontariackich i rozliczeń podanie danych jest warunkiem zawarcia umowy lub wypłaty.',
     ],
   },
   {
     heading: '6. Pliki cookie i pamięć przeglądarki',
+    paragraphs: [
+      'Zapis informacji na Twoim urządzeniu bez zgody dotyczy wyłącznie elementów niezbędnych do działania serwisu i jego zabezpieczenia. Pozostałe (statystyka) wymagają Twojej zgody.',
+    ],
     items: [
-      'Niezbędne: zapisanie wybranego motywu (jasny lub ciemny) oraz Twojego wyboru dotyczącego cookies, w pamięci lokalnej przeglądarki. Zalogowane osoby z zespołu mają dodatkowo zapisaną sesję logowania.',
-      'Statystyczne (Google Analytics): ustawiane wyłącznie po kliknięciu „Akceptuję” w banerze. Wybór możesz zmienić w dowolnym momencie przyciskiem „Ustawienia cookies” w stopce strony.',
+      'Niezbędne: zapisanie wybranego motywu (jasny lub ciemny) oraz Twojego wyboru dotyczącego cookies, w pamięci lokalnej przeglądarki.',
+      'Niezbędne (zabezpieczenie formularzy): Cloudflare Turnstile ładuje się dopiero przy formularzu i może zapisać własne pliki cookie (m.in. _cfuvid), aby odróżnić człowieka od programu. Cloudflare przetwarza te dane na zasadach opisanych w swojej polityce prywatności.',
+      'Niezbędne (podpis dokumentów): na stronie podpisu token dostępu jest przechowywany w pamięci sesji karty (sessionStorage) do zamknięcia karty.',
+      'Niezbędne (zespół): zalogowane osoby z zespołu mają zapisaną sesję logowania oraz ustawienia panelu (np. dane przedstawiciela Fundacji w formularzu umów) w pamięci lokalnej przeglądarki.',
       'Formularz rozliczeń może zapisać wypełniony wniosek w pamięci przeglądarki (IndexedDB), jeśli w chwili wysyłki nie ma połączenia z siecią. Dane są usuwane po udanej wysyłce.',
+      'Statystyczne (Google Analytics): ustawiane wyłącznie po kliknięciu „Akceptuję” w banerze. Wybór możesz zmienić w dowolnym momencie przyciskiem „Ustawienia cookies” w stopce strony. Po wycofaniu zgody zbieranie danych jest wyłączane od razu, a już zapisane pliki cookie wygasają zgodnie z ich okresem ważności lub możesz je usunąć w ustawieniach przeglądarki.',
+    ],
+  },
+  {
+    heading: '7. Osoby z zespołu logujące się do panelu',
+    paragraphs: [
+      'Osoby z zespołu logują się kontem Microsoft w domenie zaplon.org.pl. Przetwarzamy ich adres e-mail, przypisaną rolę (redaktor, administrator), informację o tym, kto i kiedy ją nadał, oraz ślad działań w panelu (np. zatwierdzenie umowy lub rozliczenia: osoba i czas). Podstawą jest prawnie uzasadniony interes Fundacji: zarządzanie dostępem i rozliczalność działań, art. 6 ust. 1 lit. f RODO. Dane te przechowujemy przez czas posiadania dostępu, a ślad działań przez czas przechowywania dokumentu, którego dotyczy.',
     ],
   },
 ];

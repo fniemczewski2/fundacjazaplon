@@ -137,7 +137,8 @@ export default function ContactForm() {
         </button>
 
         <p className="field-hint">
-          Wysyłając wiadomość, akceptujesz zasady z <PrivacyPolicyLink black />.
+          Dane z formularza wykorzystamy do odpowiedzi na wiadomość. Szczegóły:{' '}
+          <PrivacyPolicyLink black />.
         </p>
       </form>
     </div>
