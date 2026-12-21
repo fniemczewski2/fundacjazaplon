@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { postJson } from './api';
 import { SETTLEMENT_BUCKET } from './config';
+import type { SubmitStage } from '../../shared/settlementApproval';
 import {
   MAX_INVOICE_SIZE_MB,
   formatIban,
@@ -11,7 +12,7 @@ import {
 
 // Reguły walidacji (IBAN, kwota, KSeF, limity) żyją w shared/validation.ts: ten sam kod działa w formularzu i w API.
 export { MAX_INVOICE_SIZE_MB, formatIban };
-export type { InvoiceKind };
+export type { InvoiceKind, SubmitStage };
 export type FieldErrors = SettlementFieldErrors;
 
 export type SettlementInput = {
@@ -25,6 +26,8 @@ export type SettlementInput = {
   file: File | Blob | null;
   fileName?: string;
   ksef: string;
+  /** Nazwa projektu; formularz pyta o nią tylko przy wyłączonym zatwierdzaniu automatycznym. */
+  project?: string;
 };
 
 export function validateSettlement(input: SettlementInput): FieldErrors {
@@ -62,7 +65,7 @@ const API = '/api/submit-settlement';
 export async function submitSettlement(
   input: SettlementInput,
   captchaToken: string | null,
-): Promise<void> {
+): Promise<SubmitStage> {
   const prepared = await postJson<PrepareResponse>(
     API,
     { action: 'prepare', kind: input.kind, captchaToken },
@@ -79,7 +82,7 @@ export async function submitSettlement(
     if (error) throw error;
   }
 
-  await postJson(
+  const result = await postJson<{ stage?: SubmitStage }>(
     API,
     {
       action: 'commit',
@@ -92,10 +95,67 @@ export async function submitSettlement(
       iban: input.iban,
       amount: input.amount,
       ksef: input.ksef,
+      project: input.project ?? '',
     },
     'Nie udało się wysłać rozliczenia. Spróbuj ponownie.',
   );
+  return result.stage === 'awaiting_approval' ? 'awaiting_approval' : 'submitted';
 }
+
+/** Czy formularz ma pytać o projekt (false = zatwierdzanie automatyczne). */
+export async function fetchSettlementConfig(): Promise<{ autoApprove: boolean }> {
+  const data = await postJson<{ autoApprove?: boolean }>(
+    API,
+    { action: 'config' },
+    'Nie udało się wczytać ustawień formularza.',
+  );
+  return { autoApprove: data.autoApprove !== false };
+}
+
+/** Czy nazwa pasuje do projektu zdefiniowanego przez administratora. */
+export async function checkProject(project: string): Promise<boolean> {
+  const data = await postJson<{ matched?: boolean }>(
+    API,
+    { action: 'project-check', project },
+    'Nie udało się sprawdzić nazwy projektu.',
+  );
+  return data.matched === true;
+}
+
+export type ApprovalRequest = {
+  firstName: string;
+  lastName: string;
+  amountGrosze: number;
+  purpose: string;
+  project: string | null;
+  kind: InvoiceKind;
+  ksef: string | null;
+  createdAt: string;
+  expiresAt: string | null;
+};
+
+export const getApproval = (token: string) =>
+  postJson<{ open: boolean; request: ApprovalRequest | null }>(
+    API,
+    { action: 'approval-get', token },
+    'Nie udało się wczytać zgłoszenia.',
+  );
+
+export const getApprovalFileUrl = async (token: string) =>
+  (
+    await postJson<{ url: string }>(
+      API,
+      { action: 'approval-file', token },
+      'Nie udało się otworzyć faktury.',
+    )
+  ).url;
+
+export const decideApproval = (token: string, decision: 'approve' | 'reject', note: string) =>
+  postJson<{ outcome: 'approved' | 'rejected' }>(
+    API,
+    { action: 'approval-decide', token, decision, note },
+    'Nie udało się zapisać decyzji.',
+  );
 
 /** Błąd sieci (brak połączenia), w odróżnieniu od odpowiedzi serwera z kodem błędu. */
 export function isOfflineError(err: unknown): boolean {

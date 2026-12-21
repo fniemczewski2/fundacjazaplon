@@ -51,6 +51,7 @@ export const RATE_LIMITS = {
   agreementSign: { limit: 30, windowSec: 600 },
   settlementPrepare: { limit: 10, windowSec: 3600 },
   settlementCommit: { limit: 10, windowSec: 3600 },
+  settlementApproval: { limit: 60, windowSec: 600 },
 } as const;
 
 export type RateLimitName = keyof typeof RATE_LIMITS;

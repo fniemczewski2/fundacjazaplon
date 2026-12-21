@@ -4,6 +4,7 @@ Disallow: /admin
 Disallow: /rozliczenia
 Disallow: /umowa
 Disallow: /dziekujemy
+Disallow: /narzedzia
 Disallow: /subskrypcja
 Disallow: /api/
 

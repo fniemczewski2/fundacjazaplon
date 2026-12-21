@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { FaPaperPlane } from 'react-icons/fa6';
 import Seo from '../components/Seo';
 import Page from '../components/Page';
@@ -12,6 +12,8 @@ import { enqueueSettlement, queuedToInput, removeQueuedSettlement } from '../lib
 import { TURNSTILE_SITE_KEY } from '../lib/config';
 import { getErrorMessage } from '../lib/utils/errors';
 import {
+  checkProject,
+  fetchSettlementConfig,
   formatIban,
   isOfflineError,
   looksLikePdf,
@@ -20,7 +22,9 @@ import {
   MAX_INVOICE_SIZE_MB,
   type FieldErrors,
   type InvoiceKind,
+  type SubmitStage,
 } from '../lib/settlements';
+import { PROJECT_NAME_MAX, PROJECT_NAME_MIN } from '../../shared/settlementApproval';
 
 export default function Settlement() {
   const [firstName, setFirstName] = useState('');
@@ -33,6 +37,13 @@ export default function Settlement() {
   const [file, setFile] = useState<File | null>(null);
   const [ksef, setKsef] = useState('');
   const [trap, setTrap] = useState(''); // honeypot - człowiek go nie widzi
+  const [project, setProject] = useState('');
+  const [projectError, setProjectError] = useState('');
+  // Czy pytać o projekt. Przy braku odpowiedzi serwera (np. offline) pole jest pokazane: serwer i tak zdecyduje.
+  const [askProject, setAskProject] = useState(false);
+  const [unmatched, setUnmatched] = useState(false);
+  const [stage, setStage] = useState<SubmitStage>('submitted');
+  const [sentProject, setSentProject] = useState('');
 
   const [errors, setErrors] = useState<FieldErrors>({});
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'queued' | 'error'>('idle');
@@ -44,8 +55,19 @@ export default function Settlement() {
   const [serverError, setServerError] = useState('');
 
   const formRef = useRef<HTMLFormElement>(null);
+  const projectRef = useRef<HTMLInputElement>(null);
   const kindLabelId = useId();
   const trapId = useId();
+
+  useEffect(() => {
+    let alive = true;
+    fetchSettlementConfig()
+      .then((config) => alive && setAskProject(!config.autoApprove))
+      .catch(() => alive && setAskProject(true));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const focusFirstInvalid = () =>
     requestAnimationFrame(() =>
@@ -62,6 +84,9 @@ export default function Settlement() {
     setKind('pdf');
     setFile(null);
     setKsef('');
+    setProject('');
+    setProjectError('');
+    setUnmatched(false);
     setErrors({});
     setServerError('');
     setStatus('idle');
@@ -69,17 +94,42 @@ export default function Settlement() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    await send(false);
+  };
+
+  /** `confirmed`: osoba zobaczyła ostrzeżenie o nierozpoznanej nazwie projektu i wybrała „Wyślij mimo to”. */
+  const send = async (confirmed: boolean) => {
     if (status === 'loading') return;
 
-    const input = { firstName, lastName, email, purpose, iban, amount, kind, file, ksef };
+    const input = {
+      firstName,
+      lastName,
+      email,
+      purpose,
+      iban,
+      amount,
+      kind,
+      file,
+      ksef,
+      project: askProject ? project.trim() : '',
+    };
     const found = validateSettlement(input);
 
     if (!found.invoice && kind === 'pdf' && file && !(await looksLikePdf(file))) {
       found.invoice = 'Plik nie jest prawidłowym dokumentem PDF.';
     }
 
+    let projectProblem = '';
+    if (askProject) {
+      const length = input.project.length;
+      if (length < PROJECT_NAME_MIN) projectProblem = 'Podaj nazwę projektu.';
+      else if (length > PROJECT_NAME_MAX)
+        projectProblem = `Nazwa projektu może mieć maksymalnie ${PROJECT_NAME_MAX} znaków.`;
+    }
+    setProjectError(projectProblem);
+
     setErrors(found);
-    if (Object.keys(found).length > 0) {
+    if (Object.keys(found).length > 0 || projectProblem) {
       focusFirstInvalid();
       return;
     }
@@ -99,8 +149,20 @@ export default function Settlement() {
     }
 
     try {
-      await submitSettlement(input, captchaToken);
+      if (askProject && !confirmed) {
+        // Błąd sprawdzenia nie blokuje wysyłki: o dalszym przebiegu i tak decyduje serwer.
+        const matched = await checkProject(input.project).catch(() => true);
+        if (!matched) {
+          setUnmatched(true);
+          setStatus('idle');
+          return;
+        }
+      }
+      setUnmatched(false);
+      const result = await submitSettlement(input, captchaToken);
       trackEvent('settlement_submit');
+      setStage(result);
+      setSentProject(input.project);
       setStatus('success');
     } catch (err) {
       if (isOfflineError(err)) {
@@ -200,7 +262,9 @@ export default function Settlement() {
           <output className="card block p-6 text-center md:p-8">
             <p className="font-heading text-2xl font-semibold">Rozliczenie wysłane</p>
             <p className="lead mt-3">
-              Sprawdzimy dokument i dane przelewu. Decyzję wyślemy na podany adres e-mail.
+              {stage === 'awaiting_approval'
+                ? `Zgłoszenie czeka na zatwierdzenie przez osobę wskazaną dla projektu „${sentProject}”. Po jej decyzji trafi do fundacji, a wynik wyślemy na podany adres e-mail.`
+                : 'Sprawdzimy dokument i dane przelewu. Decyzję wyślemy na podany adres e-mail.'}
             </p>
             <button type="button" onClick={reset} className="btn btn-primary mt-6">
               Dodaj kolejną fakturę
@@ -277,6 +341,66 @@ export default function Settlement() {
                 />
               )}
             </Field>
+
+            {askProject && (
+              <div>
+                <Field
+                  label="Projekt"
+                  error={projectError}
+                  hint="Wpisz nazwę projektu, którego dotyczy wydatek. Zgłoszenie może wymagać zatwierdzenia przez osobę odpowiedzialną za projekt."
+                >
+                  {(a) => (
+                    <input
+                      {...a}
+                      ref={projectRef}
+                      type="text"
+                      autoComplete="off"
+                      maxLength={PROJECT_NAME_MAX}
+                      value={project}
+                      onChange={(e) => {
+                        setProject(e.target.value);
+                        setProjectError('');
+                        setUnmatched(false);
+                      }}
+                      className="input-text"
+                    />
+                  )}
+                </Field>
+
+                {unmatched && (
+                  <div role="alert" className="card mt-3 space-y-3 p-4 panel-warm">
+                    <p className="font-medium">
+                      Nie znaleziono projektu „{project.trim()}”. Upewnij się, że wprowadziłeś
+                      prawidłową nazwę projektu.
+                    </p>
+                    <p className="field-hint">
+                      Jeśli wyślesz zgłoszenie mimo to, trafi od razu do administratora, bez kroku
+                      zatwierdzenia przez osobę odpowiedzialną za projekt.
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={() => {
+                          setUnmatched(false);
+                          projectRef.current?.focus();
+                        }}
+                      >
+                        Popraw nazwę
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary"
+                        disabled={status === 'loading'}
+                        onClick={() => send(true)}
+                      >
+                        Wyślij mimo to
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="grid gap-5 sm:grid-cols-2">
               <Field

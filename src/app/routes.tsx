@@ -4,7 +4,9 @@ import Layout from '../components/Layout';
 import PageTracker from '../components/PageTracker';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import ProtectedAdminRoute from './ProtectedAdminRoute';
+import ToolsGate from '../tools/ui/ToolsGate';
 import type { StaffRole } from '../../shared/roles';
+import { MANAGE_TOOLS_ROLE } from '../../shared/toolsAccess';
 
 const Home = React.lazy(() => import('../routes/Home'));
 const Blog = React.lazy(() => import('../routes/Blog'));
@@ -14,9 +16,13 @@ const Team = React.lazy(() => import('../routes/Team'));
 const Contact = React.lazy(() => import('../routes/Contact'));
 const Documents = React.lazy(() => import('../routes/Documents'));
 const Materials = React.lazy(() => import('../routes/Materials'));
+const Tools = React.lazy(() => import('../routes/Tools'));
+const Tool = React.lazy(() => import('../routes/Tool'));
+const ToolsSettings = React.lazy(() => import('../routes/admin/ToolsSettings'));
 const NotFound = React.lazy(() => import('../routes/NotFound'));
 const Links = React.lazy(() => import('../routes/Links'));
 const Settlement = React.lazy(() => import('../routes/Settlement'));
+const SettlementApproval = React.lazy(() => import('../routes/SettlementApproval'));
 const Agreement = React.lazy(() => import('../routes/Agreement'));
 const AgreementSign = React.lazy(() => import('../routes/AgreementSign'));
 const Subscription = React.lazy(() => import('../routes/Subscription'));
@@ -43,6 +49,18 @@ const AdminAgreements = React.lazy(() => import('../routes/admin/Agreements'));
 const AdminStaff = React.lazy(() => import('../routes/admin/Staff'));
 const AdminFinance = React.lazy(() => import('../routes/admin/Finance'));
 const AdminLinks = React.lazy(() => import('../routes/admin/Links'));
+
+/** Narzędzia są w wersji beta: widoczne tylko po zalogowaniu i tylko dla osób z listy (ustawienia w panelu). */
+const GatedTools = () => (
+  <ToolsGate>
+    <Tools />
+  </ToolsGate>
+);
+const GatedTool = () => (
+  <ToolsGate>
+    <Tool />
+  </ToolsGate>
+);
 
 /** Trasy panelu: każda ma tytuł karty i jest chroniona przez `ProtectedAdminRoute`. */
 const ADMIN_ROUTES: ReadonlyArray<{
@@ -78,6 +96,12 @@ const ADMIN_ROUTES: ReadonlyArray<{
     minRole: 'super_admin',
   },
   { path: '/admin/dokumenty', title: 'Dokumenty', component: AdminDocuments },
+  {
+    path: '/admin/narzedzia',
+    title: 'Narzędzia (beta)',
+    component: ToolsSettings,
+    minRole: MANAGE_TOOLS_ROLE,
+  },
 ];
 
 const PUBLIC_ROUTES: ReadonlyArray<{ path: string; component: React.ComponentType }> = [
@@ -91,9 +115,12 @@ const PUBLIC_ROUTES: ReadonlyArray<{ path: string; component: React.ComponentTyp
   { path: '/linki', component: Links },
   { path: '/links', component: Links },
   { path: '/materialy', component: Materials },
+  { path: '/narzedzia', component: GatedTools },
+  { path: '/narzedzia/:toolId', component: GatedTool },
   { path: '/wplacam', component: Links },
   { path: '/newsletter', component: Links },
   { path: '/rozliczenia', component: Settlement },
+  { path: '/rozliczenia/zatwierdz', component: SettlementApproval },
   { path: '/wspolpraca', component: Agreement },
   { path: '/umowa/:token?', component: AgreementSign },
   { path: '/dziekujemy', component: ThankYou },

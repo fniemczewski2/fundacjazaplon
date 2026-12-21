@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { authenticateStaff, identifyUser, superAdminEmail } from './_lib/auth.js';
 import { bodyOf, sendJson, type ApiRequest } from './_lib/http.js';
 import { logSecurityEvent } from './_lib/securityEvents.js';
+import { handleToolsAction, isToolsAction } from './_lib/toolsAccess.js';
 import { isAssignableRole, isStaffDomainEmail } from '../shared/roles.js';
 import { isValidEmail } from '../shared/validation.js';
 
@@ -40,6 +41,8 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Metoda niedozwolona' });
 
   const body = bodyOf(req);
+  // Dostęp do beta-wersji narzędzi: osobny moduł, ta sama funkcja (limit 12 funkcji na planie Hobby).
+  if (isToolsAction(body.action)) return handleToolsAction(req, res, body, body.action);
   const action = body.action as Action;
   if (typeof body.action !== 'string' || !ACTIONS.includes(action)) {
     return sendJson(res, 400, { error: 'Nieprawidłowa akcja.' });

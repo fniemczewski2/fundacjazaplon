@@ -52,3 +52,29 @@ export function readTicket(ticket: unknown): { id: string; kind: string } | null
   if (!(Number(exp) > Date.now())) return null;
   return { id, kind };
 }
+
+// Token dla osoby zatwierdzającej rozliczenie: id.adres(base64url).wygaśnięcie.podpis. Bezstanowy, więc wystarcza
+// ponowne wystawienie tej samej wartości w przypomnieniu. Ważność dodatkowo sprawdza status wniosku w bazie.
+const approvalMac = (payload: string) =>
+  createHmac('sha256', otpKey()).update(`approval:${payload}`).digest('base64url');
+
+export function newApprovalToken(id: string, email: string, expiresAtMs: number): string {
+  const payload = `${id}.${Buffer.from(email.toLowerCase()).toString('base64url')}.${expiresAtMs}`;
+  return `${payload}.${approvalMac(payload)}`;
+}
+
+export function readApprovalToken(
+  token: unknown,
+): { id: string; email: string; expiresAt: number } | null {
+  if (typeof token !== 'string' || token.length > 400) return null;
+  const parts = token.split('.');
+  if (parts.length !== 4) return null;
+  const [id = '', encoded = '', exp = '', mac = ''] = parts;
+  const expected = Buffer.from(approvalMac(`${id}.${encoded}.${exp}`));
+  const given = Buffer.from(mac);
+  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
+  const expiresAt = Number(exp);
+  if (!(expiresAt > Date.now())) return null;
+  const email = Buffer.from(encoded, 'base64url').toString('utf8');
+  return email ? { id, email, expiresAt } : null;
+}

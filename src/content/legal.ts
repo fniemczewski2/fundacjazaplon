@@ -76,6 +76,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Niezbędne (podpis dokumentów): na stronie podpisu token dostępu jest przechowywany w pamięci sesji karty (sessionStorage) do zamknięcia karty.',
       'Niezbędne (zespół): zalogowane osoby z zespołu mają zapisaną sesję logowania oraz ustawienia panelu (np. dane przedstawiciela Fundacji w formularzu umów) w pamięci lokalnej przeglądarki.',
       'Formularz rozliczeń może zapisać wypełniony wniosek w pamięci przeglądarki (IndexedDB), jeśli w chwili wysyłki nie ma połączenia z siecią. Dane są usuwane po udanej wysyłce.',
+      'Niezbędne (narzędzia): treści wpisane w narzędziach (zakładka Narzędzia) są zapisywane wyłącznie w pamięci lokalnej Twojej przeglądarki, aby nie zginęły po odświeżeniu strony. Nie są wysyłane do Fundacji. Usuniesz je przyciskiem „Nowy pusty projekt” na stronie Narzędzia albo w ustawieniach przeglądarki.',
       'Statystyczne (Google Analytics): ustawiane wyłącznie po kliknięciu „Akceptuję” w banerze. Wybór możesz zmienić w dowolnym momencie przyciskiem „Ustawienia cookies” w stopce strony. Po wycofaniu zgody zbieranie danych jest wyłączane od razu, a już zapisane pliki cookie wygasają zgodnie z ich okresem ważności lub możesz je usunąć w ustawieniach przeglądarki.',
     ],
   },

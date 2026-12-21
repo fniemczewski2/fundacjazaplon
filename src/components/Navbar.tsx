@@ -59,6 +59,8 @@ export default function Navbar() {
     return () => document.removeEventListener('pointerdown', onPointerDown);
   }, [open]);
 
+  const isCurrent = (to: string) => location === to;
+
   const linkClass = (isActive: boolean) =>
     [
       'py-2 underline-offset-8 transition-colors hover:text-on-brand hover:underline',
@@ -97,7 +99,7 @@ export default function Navbar() {
           {/* Nawigacja - desktop */}
           <ul className="hidden items-center gap-5 text-sm lg:flex lg:gap-7 lg:text-base xl:flex">
             {NAV_ITEMS.map((item) => {
-              const isActive = location === item.to;
+              const isActive = isCurrent(item.to);
               return (
                 <li key={item.to}>
                   <Link
@@ -176,7 +178,7 @@ export default function Navbar() {
         <div className="container-max pb-4">
           <ul className="flex flex-col gap-1 border-t border-on-brand/15 pt-3">
             {NAV_ITEMS.map((item) => {
-              const isActive = location === item.to;
+              const isActive = isCurrent(item.to);
               return (
                 <li key={item.to}>
                   <Link

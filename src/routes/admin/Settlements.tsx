@@ -17,11 +17,13 @@ import {
   type SettlementStatus,
 } from '../../lib/settlementsAdmin';
 import CopyButton from '../../components/ui/CopyButton';
+import SettlementSettingsPanel from './SettlementSettings';
 import { useAsyncData } from '../../hooks/useAsyncData';
 
-type Filter = 'new' | 'accepted' | 'rejected' | 'all';
+type Filter = 'awaiting' | 'new' | 'accepted' | 'rejected' | 'all';
 
 const FILTERS: ReadonlyArray<{ key: Filter; label: string }> = [
+  { key: 'awaiting', label: 'Czeka na zatwierdzającego' },
   { key: 'new', label: 'Do rozpatrzenia' },
   { key: 'accepted', label: 'Zatwierdzone' },
   { key: 'rejected', label: 'Odrzucone' },
@@ -29,6 +31,7 @@ const FILTERS: ReadonlyArray<{ key: Filter; label: string }> = [
 ];
 
 const STATUS_LABEL: Record<SettlementStatus, string> = {
+  awaiting_approval: 'czeka na zatwierdzającego',
   new: 'do rozpatrzenia',
   accepted: 'zatwierdzone',
   paid: 'wypłacone',
@@ -37,6 +40,7 @@ const STATUS_LABEL: Record<SettlementStatus, string> = {
 
 // Kolory z tokenów motywu - w ciemnym motywie zmieniają się razem ze stroną.
 const STATUS_CLASS: Record<SettlementStatus, string> = {
+  awaiting_approval: 'bg-surface-cool text-ink',
   new: 'bg-surface-warm text-ember-ink',
   accepted: 'bg-surface-cool text-success',
   paid: 'bg-surface-cool text-success',
@@ -45,7 +49,7 @@ const STATUS_CLASS: Record<SettlementStatus, string> = {
 
 const LABEL = 'muted text-xs tracking-wide uppercase';
 
-type Dialog = { row: SettlementRow; action: 'approve' | 'reject' };
+type Dialog = { row: SettlementRow; action: 'approve' | 'reject' | 'forward' };
 
 export default function AdminSettlements() {
   const toast = useToast();
@@ -68,6 +72,7 @@ export default function AdminSettlements() {
 
   const counts = useMemo(
     () => ({
+      awaiting: rows.filter((r) => r.status === 'awaiting_approval').length,
       new: rows.filter((r) => r.status === 'new').length,
       accepted: rows.filter((r) => r.status === 'accepted' || r.status === 'paid').length,
       rejected: rows.filter((r) => r.status === 'rejected').length,
@@ -81,6 +86,7 @@ export default function AdminSettlements() {
       rows.filter((r) => {
         if (filter === 'all') return true;
         if (filter === 'accepted') return r.status === 'accepted' || r.status === 'paid';
+        if (filter === 'awaiting') return r.status === 'awaiting_approval';
         return r.status === filter;
       }),
     [rows, filter],
@@ -111,9 +117,14 @@ export default function AdminSettlements() {
     setBusy(true);
     try {
       const result = await decideSettlement(dialog.row.id, dialog.action, text);
-      const verb = dialog.action === 'approve' ? 'zatwierdzone' : 'odrzucone';
+      const verb = dialog.action === 'reject' ? 'odrzucone' : 'zatwierdzone';
 
-      if (result.emailSent) {
+      if (dialog.action === 'forward') {
+        toast(
+          'Zgłoszenie przekazane do rozpatrzenia. Pojawiło się w widoku „Do rozpatrzenia”.',
+          'success',
+        );
+      } else if (result.emailSent) {
         toast(`Rozliczenie ${verb}. E-mail wysłano do wnioskodawcy.`, 'success');
       } else {
         toast(
@@ -185,6 +196,8 @@ export default function AdminSettlements() {
           Wróć do panelu
         </Link>
 
+        <SettlementSettingsPanel />
+
         <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div role="group" aria-label="Filtr statusu" className="flex flex-wrap gap-2">
             {FILTERS.map((f) => {
@@ -239,7 +252,12 @@ export default function AdminSettlements() {
           <ul className="grid items-stretch gap-6 lg:grid-cols-2">
             {visible.map((r) => {
               const fullName = `${r.first_name} ${r.last_name}`;
-              const decided = r.status !== 'new';
+              const decided = ['accepted', 'paid', 'rejected'].includes(r.status);
+              const awaiting = r.status === 'awaiting_approval';
+              const linkExpired =
+                awaiting &&
+                r.approval_expires_at !== null &&
+                new Date(r.approval_expires_at).getTime() < Date.now();
               const canResend = decided && !r.notified_at;
               return (
                 <li key={r.id} className="h-full">
@@ -275,6 +293,21 @@ export default function AdminSettlements() {
                         <dt className={LABEL}>Cel wydatku</dt>
                         <dd className="mt-1 whitespace-pre-wrap break-words">{r.purpose}</dd>
                       </div>
+
+                      {r.project_name && (
+                        <div>
+                          <dt className={LABEL}>Projekt</dt>
+                          <dd className="mt-1 break-words">
+                            {r.project_name}
+                            {!r.project_id && (
+                              <span className="muted text-sm">
+                                {' '}
+                                (nazwa nierozpoznana: zgłoszenie bez kroku zatwierdzenia)
+                              </span>
+                            )}
+                          </dd>
+                        </div>
+                      )}
 
                       <div>
                         <dt className={LABEL}>Numer konta</dt>
@@ -312,6 +345,62 @@ export default function AdminSettlements() {
                       </div>
                     </dl>
 
+                    {awaiting && (
+                      <div className="mt-5 space-y-1 rounded-2xl border p-4 text-sm panel-cool">
+                        <p>
+                          <span className="muted">Osoby zatwierdzające: </span>
+                          <span className="break-words">
+                            {(r.approvers ?? []).join(', ') || '-'}
+                          </span>
+                        </p>
+                        {r.approval_expires_at && (
+                          <p>
+                            <span className="muted">Link: </span>
+                            {linkExpired ? (
+                              <span className="field-error text-sm">
+                                wygasł, zatwierdź w imieniu osoby albo odrzuć
+                              </span>
+                            ) : (
+                              <>
+                                ważny do{' '}
+                                {new Date(r.approval_expires_at).toLocaleDateString('pl-PL')}
+                              </>
+                            )}
+                            {r.approval_reminded_at &&
+                              `, przypomnienie wysłano ${new Date(r.approval_reminded_at).toLocaleDateString('pl-PL')}`}
+                          </p>
+                        )}
+                        {r.approval_mail_error && (
+                          <p className="field-error text-sm">
+                            Nie wszystkie wiadomości do osób zatwierdzających zostały wysłane:{' '}
+                            {r.approval_mail_error}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {r.approved_by && (
+                      <div className="mt-5 space-y-1 rounded-2xl border p-4 text-sm panel-cool">
+                        <p>
+                          <span className="muted">Zatwierdzenie projektu: </span>
+                          {r.approved_by}
+                          {r.approved_at && `, ${new Date(r.approved_at).toLocaleString('pl-PL')}`}
+                        </p>
+                        {r.approval_note && (
+                          <p className="whitespace-pre-wrap break-words">
+                            <span className="muted">Uwagi: </span>
+                            {r.approval_note}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {r.status === 'new' && r.staff_notify_error && (
+                      <p className="field-error mt-3 text-sm">
+                        Powiadomienie o nowym zgłoszeniu nie zostało wysłane: {r.staff_notify_error}
+                      </p>
+                    )}
+
                     {decided && (
                       <div className="mt-5 space-y-1 rounded-2xl border p-4 text-sm panel-cool">
                         <p>
@@ -338,7 +427,7 @@ export default function AdminSettlements() {
                       </div>
                     )}
 
-                    {(r.status === 'new' || canResend) && (
+                    {(r.status === 'new' || awaiting || canResend) && (
                       <div className="mt-auto flex flex-wrap gap-2 pt-6">
                         {r.status === 'new' && (
                           <>
@@ -349,6 +438,27 @@ export default function AdminSettlements() {
                               aria-label={`Zatwierdź rozliczenie: ${fullName}`}
                             >
                               Zatwierdź
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openDialog(r, 'reject')}
+                              className="btn border-2 border-danger text-danger hover:bg-danger hover:text-ink-inverse"
+                              aria-label={`Odrzuć rozliczenie: ${fullName}`}
+                            >
+                              Odrzuć
+                            </button>
+                          </>
+                        )}
+
+                        {awaiting && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => openDialog(r, 'forward')}
+                              className="btn btn-primary"
+                              aria-label={`Zatwierdź w imieniu osoby zatwierdzającej: ${fullName}`}
+                            >
+                              Zatwierdź w imieniu osoby
                             </button>
                             <button
                               type="button"
@@ -384,7 +494,13 @@ export default function AdminSettlements() {
       <Modal
         open={dialog !== null}
         onClose={closeDialog}
-        title={dialog?.action === 'approve' ? 'Zatwierdź rozliczenie' : 'Odrzuć rozliczenie'}
+        title={
+          dialog?.action === 'reject'
+            ? 'Odrzuć rozliczenie'
+            : dialog?.action === 'forward'
+              ? 'Zatwierdź w imieniu osoby zatwierdzającej'
+              : 'Zatwierdź rozliczenie'
+        }
       >
         {dialog && (
           <div className="space-y-5">
@@ -396,17 +512,29 @@ export default function AdminSettlements() {
                   {formatPln(dialog.row.amount_grosze)}
                 </dd>
               </div>
-              <div>
-                <dt className={LABEL}>Wiadomość zostanie wysłana na</dt>
-                <dd className="mt-0.5 break-words">{dialog.row.email ?? '(brak adresu)'}</dd>
-              </div>
+              {dialog.action === 'forward' ? (
+                <div>
+                  <dt className={LABEL}>Skutek</dt>
+                  <dd className="mt-0.5">
+                    Zgłoszenie przejdzie do rozpatrzenia tak, jakby zatwierdziła je osoba
+                    zatwierdzająca. Zostanie to zapisane z Twoim adresem.
+                  </dd>
+                </div>
+              ) : (
+                <div>
+                  <dt className={LABEL}>Wiadomość zostanie wysłana na</dt>
+                  <dd className="mt-0.5 break-words">{dialog.row.email ?? '(brak adresu)'}</dd>
+                </div>
+              )}
             </dl>
 
             <div>
               <label htmlFor="decision-note" className="field-label">
-                {dialog.action === 'approve'
-                  ? 'Uwagi dla wnioskodawcy (opcjonalnie)'
-                  : 'Powód odrzucenia'}
+                {dialog.action === 'reject'
+                  ? 'Powód odrzucenia'
+                  : dialog.action === 'forward'
+                    ? 'Uwagi (opcjonalnie)'
+                    : 'Uwagi dla wnioskodawcy (opcjonalnie)'}
               </label>
               <textarea
                 id="decision-note"
@@ -426,7 +554,11 @@ export default function AdminSettlements() {
                   {noteError}
                 </p>
               )}
-              <p className="field-hint mt-1">Treść trafi do wiadomości e-mail.</p>
+              <p className="field-hint mt-1">
+                {dialog.action === 'forward'
+                  ? 'Uwagi zostaną zapisane przy zgłoszeniu.'
+                  : 'Treść trafi do wiadomości e-mail.'}
+              </p>
             </div>
 
             <div className="flex flex-wrap justify-end gap-2">
@@ -442,13 +574,15 @@ export default function AdminSettlements() {
                 type="button"
                 onClick={submitDecision}
                 disabled={busy}
-                className={`btn ${dialog.action === 'approve' ? 'btn-primary' : 'btn-danger'}`}
+                className={`btn ${dialog.action === 'reject' ? 'btn-danger' : 'btn-primary'}`}
               >
                 {busy
                   ? 'Zapisujemy…'
-                  : dialog.action === 'approve'
-                    ? 'Zatwierdź i wyślij e-mail'
-                    : 'Odrzuć i wyślij e-mail'}
+                  : dialog.action === 'reject'
+                    ? 'Odrzuć i wyślij e-mail'
+                    : dialog.action === 'forward'
+                      ? 'Przekaż do rozpatrzenia'
+                      : 'Zatwierdź i wyślij e-mail'}
               </button>
             </div>
           </div>
