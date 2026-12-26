@@ -48,6 +48,14 @@ async function syncSuperAdmin(db: SupabaseClient, email: string): Promise<void> 
 
 export type Identity = { db: SupabaseClient; email: string; role: StaffRole | null };
 
+export type IdentifyOptions = {
+  /**
+   * Dopuszcza konta spoza domeny organizacji (bez roli, role = null). Tylko dla funkcji, które same
+   * sprawdzają uprawnienie, np. listę osób z dostępem do bety narzędzi. Konto musi mieć potwierdzony e-mail.
+   */
+  allowExternal?: boolean;
+};
+
 /**
  * Ustala tożsamość zalogowanego użytkownika i jego rolę (null = konto bez uprawnień). Rolę rozstrzyga baza
  * (funkcja staff_role(), ta sama co w politykach RLS), a dla super administratora zmienna SUPER_ADMIN_EMAIL.
@@ -57,6 +65,7 @@ export async function identifyUser(
   req: ApiRequest,
   res: ServerResponse,
   who: string,
+  options: IdentifyOptions = {},
 ): Promise<Identity | null> {
   const env = supabaseEnv();
   if (!env) {
@@ -88,9 +97,21 @@ export async function identifyUser(
   const superEmail = superAdminEmail();
   const isSuper = superEmail !== null && email === superEmail;
 
-  if (!isSuper && !isStaffDomainEmail(email)) {
-    sendJson(res, 403, { error: 'Logowanie jest dostępne tylko dla kont w domenie organizacji.' });
-    return null;
+  const external = !isSuper && !isStaffDomainEmail(email);
+  if (external) {
+    if (!options.allowExternal) {
+      sendJson(res, 403, {
+        error: 'Logowanie jest dostępne tylko dla kont w domenie organizacji.',
+      });
+      return null;
+    }
+    // Konto zewnętrzne nie ma roli w panelu. Adres musi być potwierdzony przez dostawcę logowania,
+    // bo o dostępie decyduje wyłącznie jego obecność na liście.
+    if (!userData.user?.email_confirmed_at) {
+      sendJson(res, 403, { error: 'Adres e-mail tego konta nie jest potwierdzony.' });
+      return null;
+    }
+    return { db, email, role: null };
   }
 
   if (isSuper) await syncSuperAdmin(db, email);

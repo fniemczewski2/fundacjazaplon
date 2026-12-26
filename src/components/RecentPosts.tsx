@@ -2,15 +2,15 @@ import { Link } from 'wouter';
 import { FaArrowRight } from 'react-icons/fa6';
 import Reveal from './Reveal';
 import { SkeletonList } from './Skeleton';
-import { usePublishedPosts } from '../hooks/useAppData';
+import { useRecentPosts } from '../hooks/useAppData';
 
 const MAX_POSTS = 3;
 
 export default function RecentPosts() {
-  const { data, isPending } = usePublishedPosts();
+  const { data, isPending } = useRecentPosts(MAX_POSTS);
   const loading = isPending;
   // Sekcja jest opcjonalna: przy błędzie (data === undefined) po prostu jej nie pokazujemy.
-  const posts = (data ?? []).slice(0, MAX_POSTS);
+  const posts = data ?? [];
 
   if (!loading && posts.length === 0) return null;
 
@@ -45,7 +45,11 @@ export default function RecentPosts() {
           {posts.map((post, i) => (
             <Reveal as="li" key={post.id} delay={i * 110} className="h-full">
               <article className="card card-interactive flex h-full flex-col overflow-hidden p-0">
-                <div aria-hidden="true" className="aspect-video w-full overflow-hidden panel-cool">
+                <div
+                  aria-hidden="true"
+                  className="aspect-video w-full overflow-hidden panel-cool"
+                  style={{ viewTransitionName: `post-cover-${post.id}` }}
+                >
                   {post.cover_url ? (
                     <img
                       src={`${post.cover_url}?width=560&height=315&resize=cover&quality=75`}

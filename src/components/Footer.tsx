@@ -6,8 +6,8 @@ import PrivacyPolicyLink from './PrivacyPolicyLink';
 import { openCookieSettings } from '../lib/analytics';
 import Illustration from './Illustration';
 import type { SocialLinks } from '../lib/social';
+import { CONTACT_EMAIL } from '../../shared/limits';
 
-const FALLBACK_EMAIL = 'biuro@zaplon.org.pl';
 const FALLBACK_ADDRESS = 'Baranówko 19B, 62-050 Mosina';
 
 const SOCIAL_ITEMS: ReadonlyArray<{
@@ -34,12 +34,12 @@ export default function Footer() {
   const { data: links } = useSocialLinks();
   const { data: contact } = useContactInfo();
 
-  const email = contact?.email ?? FALLBACK_EMAIL;
+  const email = contact?.email ?? CONTACT_EMAIL;
   const address = contact?.address ?? FALLBACK_ADDRESS;
   const account = contact?.account_number?.trim();
 
   return (
-    <footer className="panel-brand on-brand relative mt-auto overflow-hidden">
+    <footer className="panel-brand on-brand relative mt-auto overflow-hidden pb-[env(safe-area-inset-bottom)]">
       {/* Ognisko wtopione w róg stopki - domyka narrację ognia z góry strony. */}
       <div
         aria-hidden="true"

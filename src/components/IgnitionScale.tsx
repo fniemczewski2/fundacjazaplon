@@ -65,7 +65,7 @@ export default function IgnitionScale({ className = '' }: Readonly<{ className?:
               }}
             >
               <div className="flex w-full items-end justify-center" style={{ height: ART_BOX }}>
-                <Illustration name={step.name} priority={i < 2} glow className="h-full w-auto" />
+                <Illustration name={step.name} priority={i < 2} className="h-full w-auto" />
               </div>
 
               {/* Węzeł spinający ilustrację z torem. */}

@@ -19,16 +19,17 @@ npm run dev
 
 ## Skrypty
 
-| Skrypt               | Opis                                                          |
-| -------------------- | ------------------------------------------------------------- |
-| `npm run dev`        | serwer deweloperski                                           |
-| `npm run typecheck`  | sprawdzenie typów                                             |
-| `npm run lint`       | oxlint                                                        |
-| `npm run format`     | Prettier (tylko sprawdzenie)                                  |
-| `npm run test`       | testy jednostkowe (vitest): `shared/`, `api/`, `src/lib/`     |
-| `npm run test:watch` | testy w trybie obserwacji                                     |
-| `npm run build`      | typecheck + build produkcyjny                                 |
-| `npm run release`    | sprawdzenia, podniesienie wersji, commit i push (patrz niżej) |
+| Skrypt                 | Opis                                                          |
+| ---------------------- | ------------------------------------------------------------- |
+| `npm run dev`          | serwer deweloperski                                           |
+| `npm run typecheck`    | sprawdzenie typów                                             |
+| `npm run lint`         | oxlint                                                        |
+| `npm run format`       | Prettier (zapisuje poprawki)                                  |
+| `npm run format:check` | Prettier (tylko sprawdzenie)                                  |
+| `npm run test`         | testy jednostkowe (vitest): `shared/`, `api/`, `src/lib/`     |
+| `npm run test:watch`   | testy w trybie obserwacji                                     |
+| `npm run build`        | typecheck + build produkcyjny                                 |
+| `npm run release`      | sprawdzenia, podniesienie wersji, commit i push (patrz niżej) |
 
 ### Wydanie (`scripts/release.mjs`)
 
@@ -56,7 +57,7 @@ node --experimental-strip-types scripts/encrypt-existing-pesel.ts
 
 ## Logowanie i role
 
-Panel: wyłącznie logowanie kontem Microsoft (Supabase Auth, dostawca Azure). Dostęp ma konto w domenie `@zaplon.org.pl` z nadaną rolą.
+Panel: logowanie kontem Microsoft (Supabase Auth, dostawca Azure). Dostęp ma konto w domenie `@zaplon.org.pl` z nadaną rolą. Strona logowania pozwala też na logowanie e-mailem i hasłem (konta gościnne do narzędzi w wersji beta).
 
 | Rola                | Zakres                                                                                           |
 | ------------------- | ------------------------------------------------------------------------------------------------ |
@@ -69,7 +70,7 @@ Konto bez roli widzi komunikat o oczekiwaniu na uprawnienia. Role egzekwuje baza
 Konfiguracja jednorazowa:
 
 1. Microsoft Entra ID: rejestracja aplikacji jednodzierżawczej (single tenant), redirect URI `https://<projekt>.supabase.co/auth/v1/callback`, sekret klienta.
-2. Supabase: Authentication, Providers, Azure: Client ID, Secret, Azure Tenant URL `https://login.microsoftonline.com/<tenant-id>/v2.0`. Wyłącz dostawcę Email (logowanie hasłem).
+2. Supabase: Authentication, Providers, Azure: Client ID, Secret, Azure Tenant URL `https://login.microsoftonline.com/<tenant-id>/v2.0`. Dostawca Email musi pozostać włączony, bo korzysta z niego logowanie hasłem (konta gościnne).
 3. Supabase: Authentication, URL Configuration: dodaj `https://zaplon.org.pl/admin` do Redirect URLs.
    3a. Logowanie lokalne: dodaj `http://localhost:5173/admin` do Redirect URLs (adres przekierowania budowany jest z bieżącego origin). Adres w Entra bez zmian: zawsze callback Supabase. Używaj `http://localhost:5173`, nie `127.0.0.1`. `npm run dev` obsługuje też `/api/*`, więc potrzebne są lokalne zmienne z `.env.example` (w tym `SUPER_ADMIN_EMAIL`).
 4. Ustaw `SUPER_ADMIN_EMAIL` w Vercel i zastosuj migrację `20261113_staff_roles.sql`.
@@ -89,7 +90,7 @@ Konfiguracja jednorazowa:
 - Panel `/admin/finanse` (rola admin): saldo Stripe, wpłaty cykliczne (aktywne i z nieudaną płatnością), wyszukiwanie, anulowanie.
 - Konfiguracja w Stripe (Dashboard, tryb produkcyjny): Settings, Billing, Customer portal: włącz „Customers can cancel subscriptions” i login link; skopiuj adres logowania do `VITE_STRIPE_PORTAL_LOGIN_URL`.
 - Klucz ograniczony (`rk_live_`) wymaga uprawnień: Checkout Sessions (zapis), Customers (zapis), Subscriptions (zapis), Customer portal (zapis), Balance (odczyt).
-- Funkcje w `api/`: dodano `stripe-portal.ts` i `finance.ts` (razem 12 plików; limit planu Hobby w Vercel to 12).
+- Funkcje w `api/`: dodano `stripe-portal.ts` i `finance.ts` (razem 12 plików; limit planu Hobby w Vercel to 12). `api/seo.ts` obsługuje `sitemap.xml` oraz HTML wpisów dla robotów (podglądy linków); nie dodawaj osobnej funkcji.
 
 ## Zmienne środowiskowe
 

@@ -1,4 +1,12 @@
 // Jedno miejsce na limity, czasy życia i stałe konfiguracyjne funkcji serwerowych.
+// Stałe używane także w przeglądarce są w shared/limits.ts.
+
+export {
+  CONTACT_MESSAGE_MAX,
+  CONTACT_MESSAGE_MIN,
+  FIELD_NAME_MAX,
+  SETTLEMENT_BUCKET,
+} from '../../shared/limits.js';
 
 export const siteUrl = (): string =>
   (process.env.PUBLIC_SITE_URL || 'https://zaplon.org.pl').replace(/\/+$/, '');
@@ -18,7 +26,6 @@ export const DONATION_MIN_PLN = 1;
 export const DONATION_MAX_PLN = 50_000;
 
 // --- rozliczenia faktur ---
-export const SETTLEMENT_BUCKET = 'settlements';
 export const SETTLEMENT_TICKET_TTL_MS = 30 * 60_000;
 
 // --- Instagram (Meta Graph API) ---
@@ -35,8 +42,6 @@ export const INSTAGRAM = {
 } as const;
 
 // --- formularze publiczne ---
-export const CONTACT_MESSAGE_MAX = 5000;
-export const FIELD_NAME_MAX = 200;
 export const FILE_URL_MAX = 500;
 export const FILE_TITLE_MAX = 200;
 
@@ -56,7 +61,7 @@ export const RATE_LIMITS = {
 
 export type RateLimitName = keyof typeof RATE_LIMITS;
 
-// Strony publiczne ujęte w sitemap.xml (wpisy dodaje api/sitemap.ts z bazy).
+// Strony publiczne ujęte w sitemap.xml (wpisy dodaje api/seo.ts z bazy).
 export const SITEMAP_PATHS = [
   '/',
   '/aktualnosci',
@@ -67,4 +72,6 @@ export const SITEMAP_PATHS = [
   '/kontakt',
   '/wspolpraca',
   '/linki',
+  '/polityka-prywatnosci',
+  '/regulamin',
 ] as const;

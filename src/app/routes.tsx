@@ -1,5 +1,6 @@
 import React from 'react';
-import { Route, Switch, useLocation } from 'wouter';
+import { Redirect, Route, Router, Switch, useLocation } from 'wouter';
+import { useViewTransitionLocation } from '../hooks/useViewTransitionLocation';
 import Layout from '../components/Layout';
 import PageTracker from '../components/PageTracker';
 import { ErrorBoundary } from '../components/ErrorBoundary';
@@ -113,12 +114,14 @@ const PUBLIC_ROUTES: ReadonlyArray<{ path: string; component: React.ComponentTyp
   { path: '/dokumenty', component: Documents },
   { path: '/kontakt', component: Contact },
   { path: '/linki', component: Links },
-  { path: '/links', component: Links },
   { path: '/materialy', component: Materials },
   { path: '/narzedzia', component: GatedTools },
   { path: '/narzedzia/:toolId', component: GatedTool },
-  { path: '/wplacam', component: Links },
-  { path: '/newsletter', component: Links },
+  // Przekierowania `/links`, `/wplacam` i `/newsletter` działają na serwerze (vercel.json);
+  // wersje poniżej obejmują `npm run dev` i nawigację wewnątrz aplikacji.
+  { path: '/links', component: () => <Redirect to="/linki" replace /> },
+  { path: '/wplacam', component: () => <Redirect to="/#donate" replace /> },
+  { path: '/newsletter', component: () => <Redirect to="/#newsletter" replace /> },
   { path: '/rozliczenia', component: Settlement },
   { path: '/rozliczenia/zatwierdz', component: SettlementApproval },
   { path: '/wspolpraca', component: Agreement },
@@ -131,6 +134,14 @@ const PUBLIC_ROUTES: ReadonlyArray<{ path: string; component: React.ComponentTyp
 ];
 
 export default function AppRoutes() {
+  return (
+    <Router hook={useViewTransitionLocation}>
+      <RoutesTree />
+    </Router>
+  );
+}
+
+function RoutesTree() {
   const [location] = useLocation();
 
   return (

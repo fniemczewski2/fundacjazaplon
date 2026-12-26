@@ -5,9 +5,18 @@ import Loader from '../../components/Loader';
 import { useConfirm, useToast } from '../../components/ui/Feedback';
 import Switch from '../../components/ui/Switch';
 import { listStaff } from '../../lib/staff';
-import { fetchToolsConfig, saveToolsConfig } from '../../lib/toolsAccess';
+import { fetchToolsConfig, saveToolsConfig, setGuestPassword } from '../../lib/toolsAccess';
+import CopyButton from '../../components/ui/CopyButton';
 import { getErrorMessage } from '../../lib/utils/errors';
-import { MAX_ALLOWED_EMAILS, parseEmails, type ToolsConfig } from '../../../shared/toolsAccess';
+import {
+  generatePassword,
+  isGuestEmail,
+  MAX_ALLOWED_EMAILS,
+  MIN_GUEST_PASSWORD,
+  parseEmails,
+  validGuestPassword,
+  type ToolsConfig,
+} from '../../../shared/toolsAccess';
 import { STAFF_DOMAIN } from '../../../shared/roles';
 import { CATEGORIES, TOOLS } from '../../tools/registry';
 
@@ -33,6 +42,10 @@ export default function ToolsSettings() {
   const [emailText, setEmailText] = useState('');
   const [emailError, setEmailError] = useState('');
   const [query, setQuery] = useState('');
+  const [pwdFor, setPwdFor] = useState<string | null>(null);
+  const [pwd, setPwd] = useState('');
+  const [pwdBusy, setPwdBusy] = useState(false);
+  const [pwdDone, setPwdDone] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
 
   useEffect(() => {
@@ -91,9 +104,7 @@ export default function ToolsSettings() {
       return;
     }
     setEmailError(
-      invalid.length > 0
-        ? `Pominięto: ${invalid.join(', ')}. Logować się mogą tylko konta @${STAFF_DOMAIN}.`
-        : '',
+      invalid.length > 0 ? `Pominięto nieprawidłowe adresy: ${invalid.join(', ')}.` : '',
     );
     if (valid.length > 0) update((d) => ({ ...d, allowed: merged }));
     setEmailText(invalid.join(', '));
@@ -122,6 +133,33 @@ export default function ToolsSettings() {
       toast(getErrorMessage(error, 'Nie udało się zapisać ustawień.'), 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const openPassword = (email: string) => {
+    setPwdFor((current) => (current === email ? null : email));
+    setPwd('');
+    setPwdDone(false);
+  };
+
+  const applyPassword = async (email: string) => {
+    if (!validGuestPassword(pwd)) return;
+    if (
+      !(await confirm(
+        `Ustawić nowe hasło dla ${email}? Poprzednie hasło przestanie działać, a już otwarte sesje wygasną dopiero z czasem.`,
+        { confirmLabel: 'Ustaw hasło' },
+      ))
+    )
+      return;
+    setPwdBusy(true);
+    try {
+      const result = await setGuestPassword(email, pwd);
+      setPwdDone(true);
+      toast(result.created ? 'Utworzono konto gościa.' : 'Zresetowano hasło gościa.', 'success');
+    } catch (error) {
+      toast(getErrorMessage(error, 'Nie udało się ustawić hasła.'), 'error');
+    } finally {
+      setPwdBusy(false);
     }
   };
 
@@ -175,7 +213,8 @@ export default function ToolsSettings() {
           </h2>
           <p className="muted mt-1 text-sm">
             Administratorzy i super administratorzy mają dostęp zawsze, gdy beta jest włączona. Tu
-            dodajesz pozostałe osoby. Logować się mogą tylko konta @{STAFF_DOMAIN}.
+            dodajesz pozostałe osoby, także z kontami spoza domeny @{STAFF_DOMAIN} (logują się przez
+            przycisk dla gości na stronie logowania).
           </p>
 
           <form
@@ -242,18 +281,88 @@ export default function ToolsSettings() {
           ) : (
             <ul className="mt-5 max-h-80 divide-y overflow-y-auto rounded-lg border">
               {draft.allowed.map((email) => (
-                <li key={email} className="flex items-center justify-between gap-3 px-3 py-1.5">
-                  <span className="min-w-0 truncate text-sm">{email}</span>
-                  <button
-                    type="button"
-                    className="btn btn-ghost px-3 py-2 text-sm"
-                    aria-label={`Odbierz dostęp: ${email}`}
-                    onClick={() =>
-                      update((d) => ({ ...d, allowed: d.allowed.filter((e) => e !== email) }))
-                    }
-                  >
-                    <FaXmark aria-hidden="true" /> Usuń
-                  </button>
+                <li key={email} className="px-3 py-1.5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="min-w-0 truncate text-sm">{email}</span>
+                    <div className="flex shrink-0 gap-1">
+                      {isGuestEmail(email) && (
+                        <button
+                          type="button"
+                          className="btn btn-ghost px-3 py-2 text-sm"
+                          aria-expanded={pwdFor === email}
+                          disabled={!saved?.allowed.includes(email)}
+                          title={
+                            saved?.allowed.includes(email)
+                              ? undefined
+                              : 'Najpierw zapisz zmiany na liście'
+                          }
+                          onClick={() => openPassword(email)}
+                        >
+                          Hasło
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="btn btn-ghost px-3 py-2 text-sm"
+                        aria-label={`Odbierz dostęp: ${email}`}
+                        onClick={() =>
+                          update((d) => ({ ...d, allowed: d.allowed.filter((e) => e !== email) }))
+                        }
+                      >
+                        <FaXmark aria-hidden="true" /> Usuń
+                      </button>
+                    </div>
+                  </div>
+                  {pwdFor === email && (
+                    <form
+                      className="mt-2 space-y-2 pb-2"
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        void applyPassword(email);
+                      }}
+                    >
+                      <label htmlFor="guest-password" className="field-label">
+                        Hasło gościa (min. {MIN_GUEST_PASSWORD} znaków)
+                      </label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          id="guest-password"
+                          type="text"
+                          className="input-text min-w-0 flex-1 font-mono"
+                          autoComplete="off"
+                          spellCheck={false}
+                          value={pwd}
+                          onChange={(event) => {
+                            setPwd(event.target.value);
+                            setPwdDone(false);
+                          }}
+                        />
+                        {pwd && <CopyButton value={pwd} label="hasło" />}
+                        <button
+                          type="button"
+                          className="btn btn-secondary text-sm"
+                          onClick={() => {
+                            setPwd(generatePassword());
+                            setPwdDone(false);
+                          }}
+                        >
+                          Generuj
+                        </button>
+                        <button
+                          type="submit"
+                          className="btn btn-primary text-sm"
+                          disabled={!validGuestPassword(pwd) || pwdBusy}
+                        >
+                          {pwdBusy ? 'Zapisywanie…' : 'Ustaw hasło'}
+                        </button>
+                      </div>
+                      <p className="field-hint" role="status">
+                        {pwdDone
+                          ? 'Hasło ustawione. Przekaż je gościowi bezpiecznym kanałem. Po zamknięciu tego pola nie da się go odczytać.'
+                          : 'Hasło nie jest nigdzie zapisywane w postaci jawnej. Ustawienie nowego hasła zastępuje poprzednie.'}
+                      </p>
+                    </form>
+                  )}
                 </li>
               ))}
             </ul>

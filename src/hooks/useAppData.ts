@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { getJoinLink } from '../lib/join';
 import { getSocialLinks } from '../lib/social';
 import { getContact } from '../lib/contact';
@@ -47,10 +47,25 @@ export function useInstagramPosts() {
   });
 }
 
-export function usePublishedPosts() {
+/** Kilka najnowszych wpisów (np. na stronie głównej). */
+export function useRecentPosts(limit: number) {
   return useQuery({
-    queryKey: ['posts', 'published'],
-    queryFn: listPublishedPosts,
+    queryKey: ['posts', 'published', 'recent', limit],
+    queryFn: async () => (await listPublishedPosts(0, limit)).items,
+    staleTime: STALE_TIME.content,
+  });
+}
+
+export const POSTS_PAGE_SIZE = 12;
+
+/** Lista wpisów stronicowana przyciskiem „Pokaż więcej”. */
+export function useInfinitePublishedPosts() {
+  return useInfiniteQuery({
+    queryKey: ['posts', 'published', 'pages', POSTS_PAGE_SIZE],
+    initialPageParam: 0,
+    queryFn: ({ pageParam }) => listPublishedPosts(pageParam, POSTS_PAGE_SIZE),
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.hasMore ? allPages.length * POSTS_PAGE_SIZE : undefined,
     staleTime: STALE_TIME.content,
   });
 }

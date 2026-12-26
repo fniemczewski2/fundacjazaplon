@@ -15,6 +15,15 @@ export interface Post {
   updated_at?: string;
 }
 
+/** Pola potrzebne na listach (bez `body_md`, który bywa najcięższy). */
+export const POST_SUMMARY_COLUMNS = 'id, title, slug, excerpt, cover_url, published_at';
+export type PostSummary = Pick<
+  Post,
+  'id' | 'title' | 'slug' | 'excerpt' | 'cover_url' | 'published_at'
+>;
+
+export type PostsPage = { items: PostSummary[]; hasMore: boolean };
+
 export type PostCreate = Omit<Post, 'id' | 'created_at' | 'updated_at'>;
 export type PostUpdate = Partial<Omit<Post, 'id' | 'created_at' | 'updated_at'>>;
 
@@ -34,16 +43,20 @@ export async function listPosts(): Promise<Post[]> {
  * Tylko realnie opublikowane wpisy (`published_at` w przeszłości) - do użytku
  * na stronach publicznych. W przeciwieństwie do samego filtrowania "czy pole
  * jest niepuste", to poprawnie ukrywa też wpisy zaplanowane na przyszłość.
+ * Stronicowanie: `from` to indeks pierwszego wpisu, `count` - liczba wpisów na stronę.
  */
-export async function listPublishedPosts(): Promise<Post[]> {
+export async function listPublishedPosts(from: number, count: number): Promise<PostsPage> {
   const nowIso = new Date().toISOString();
+  // Pobieramy o jeden wpis więcej, żeby wiedzieć, czy jest następna strona (bez dodatkowego `count`).
   const { data, error } = await supabase
     .from('posts')
-    .select('*')
+    .select(POST_SUMMARY_COLUMNS)
     .lte('published_at', nowIso)
-    .order('published_at', { ascending: false });
+    .order('published_at', { ascending: false })
+    .range(from, from + count);
   if (error) throw new Error(error.message);
-  return (data as Post[]) ?? [];
+  const rows = (data as PostSummary[]) ?? [];
+  return { items: rows.slice(0, count), hasMore: rows.length > count };
 }
 
 export async function getPostById(id: string): Promise<Post | null> {

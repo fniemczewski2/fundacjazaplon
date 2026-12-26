@@ -82,7 +82,7 @@ export default function Home() {
         </Reveal>
       </section>
 
-      <section className="section-gap container-max">
+      <section id="newsletter" className="section-gap container-max scroll-mt-28">
         <Reveal>
           <NewsletterCard />
         </Reveal>

@@ -63,19 +63,21 @@ export default function Navbar() {
 
   const linkClass = (isActive: boolean) =>
     [
-      'py-2 underline-offset-8 transition-colors hover:text-on-brand hover:underline',
+      'inline-flex min-h-11 items-center underline-offset-8 transition-colors hover:text-on-brand hover:underline',
       isActive ? 'text-on-brand underline decoration-ember decoration-2' : 'text-on-brand/90',
     ].join(' ');
 
+  // Nagłówek jest `fixed`, więc zwężanie go przy przewijaniu nie wpływa na układ strony;
+  // miejsce pod nim rezerwuje `.header-spacer` w Layout.
   return (
     <header
       ref={headerRef}
-      className="on-brand sticky top-0 z-50 border-b border-on-brand/10 bg-brand text-on-brand"
+      className="site-header on-brand fixed inset-x-0 top-0 z-50 border-b border-on-brand/10 bg-brand pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] text-on-brand"
     >
       <nav aria-label="Główne" className="container-max">
         <div
           className={[
-            'flex items-center justify-between gap-4 transition-[padding] duration-300',
+            'flex items-center justify-between gap-4 transition-[padding] duration-300 motion-reduce:transition-none',
             scrolled ? 'py-2' : 'py-3 md:py-4',
           ].join(' ')}
         >
@@ -90,7 +92,7 @@ export default function Navbar() {
               width={104}
               height={64}
               className={[
-                'w-auto transition-[height] duration-300',
+                'w-auto transition-[height] duration-300 motion-reduce:transition-none',
                 scrolled ? 'h-11' : 'h-14 md:h-16',
               ].join(' ')}
             />
@@ -170,8 +172,8 @@ export default function Navbar() {
       <div
         id="mobile-menu"
         inert={!open}
-        className={`overflow-hidden transition-[max-height] duration-300 xl:hidden ${
-          open ? 'max-h-144' : 'max-h-0'
+        className={`absolute inset-x-0 top-full overflow-hidden bg-brand transition-[max-height] duration-300 motion-reduce:transition-none xl:hidden ${
+          open ? 'max-h-144 border-b border-on-brand/10' : 'max-h-0'
         }`}
         style={{ transitionTimingFunction: 'var(--ease-out-soft)' }}
       >

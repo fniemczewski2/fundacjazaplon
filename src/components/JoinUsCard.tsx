@@ -11,9 +11,9 @@ export default function JoinUsCard() {
   if (isLoading) {
     return (
       <div className="card animate-pulse p-8" aria-hidden="true">
-        <div className="mx-auto h-7 w-48 rounded-full bg-[var(--color-line)]" />
-        <div className="mx-auto mt-4 h-4 w-72 max-w-full rounded-full bg-[var(--color-line)]" />
-        <div className="mx-auto mt-8 h-11 w-40 rounded-full bg-[var(--color-line)]" />
+        <div className="mx-auto h-7 w-48 rounded-full bg-line" />
+        <div className="mx-auto mt-4 h-4 w-72 max-w-full rounded-full bg-line" />
+        <div className="mx-auto mt-8 h-11 w-40 rounded-full bg-line" />
       </div>
     );
   }
@@ -39,7 +39,7 @@ export default function JoinUsCard() {
         </div>
 
         <div aria-hidden="true" className="mx-auto w-40 md:w-52">
-          <Illustration name="skrzynka" float />
+          <Illustration name="skrzynka" />
         </div>
       </div>
     </div>

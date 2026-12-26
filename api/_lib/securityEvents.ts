@@ -11,6 +11,7 @@ export type SecurityEventType =
   | 'invalid_file_url'
   | 'staff_role_set'
   | 'staff_role_removed'
+  | 'guest_password_set'
   | 'subscription_canceled';
 
 /** Okres przechowywania dziennika zdarzeń (zgodnie z polityką prywatności, sekcja 4). */

@@ -1,5 +1,5 @@
 import type { ServerResponse } from 'node:http';
-import { EMAIL_RE, MAX_EMAIL_LENGTH } from '../shared/validation.js';
+import { MAX_EMAIL_LENGTH, isValidEmail } from '../shared/validation.js';
 import { requireCaptcha } from './_lib/captcha.js';
 import { FILE_TITLE_MAX, FILE_URL_MAX, FIELD_NAME_MAX, siteUrl } from './_lib/config.js';
 import { asString, bodyOf, sendJson, type ApiRequest } from './_lib/http.js';
@@ -30,9 +30,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
 
   const body = bodyOf(req);
   const email = asString(body.email, MAX_EMAIL_LENGTH + 1);
-  if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL_LENGTH) {
-    return sendJson(res, 400, { error: 'Podaj prawidłowy adres e-mail.' });
-  }
+  if (!isValidEmail(email)) return sendJson(res, 400, { error: 'Podaj prawidłowy adres e-mail.' });
 
   const env = supabaseEnv();
   const db = env ? serviceClient(env) : undefined;

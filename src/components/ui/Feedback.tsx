@@ -59,7 +59,7 @@ function Toast({
       <button
         type="button"
         onClick={() => onDismiss(item.id)}
-        className="-m-1 inline-flex size-8 shrink-0 items-center justify-center rounded-full hover:bg-ink-inverse/15"
+        className="-m-2.5 inline-flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-ink-inverse/15"
       >
         <FaXmark aria-hidden="true" />
         <span className="sr-only">Zamknij komunikat</span>

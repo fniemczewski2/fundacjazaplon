@@ -95,11 +95,12 @@ export default function Post() {
             width={1200}
             height={675}
             className="mt-8 aspect-video w-full rounded-2xl object-cover"
+            style={{ viewTransitionName: `post-cover-${post.id}` }}
             loading="lazy"
           />
         )}
 
-        <div className="prose mt-10 max-w-none">
+        <div className="prose mt-10">
           <ReactMarkdown>{body_md}</ReactMarkdown>
         </div>
       </article>

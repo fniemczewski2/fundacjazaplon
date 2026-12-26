@@ -49,7 +49,7 @@ export default function About() {
           <Reveal>
             <Card className="mx-auto max-w-3xl">
               {descriptionBlocks.map((block) => (
-                <div key={block.slice(0, 60)} className="prose max-w-none">
+                <div key={block.slice(0, 60)} className="prose">
                   <ReactMarkdown>{block}</ReactMarkdown>
                 </div>
               ))}

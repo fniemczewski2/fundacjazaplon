@@ -270,7 +270,7 @@ export default function AdminSettlements() {
                         <p className="muted mt-1 text-sm break-words">
                           {r.email ?? 'brak adresu e-mail'}
                         </p>
-                        <p className="muted text-sm">
+                        <p className="muted text-sm tabular-nums">
                           <time dateTime={r.created_at}>
                             {new Date(r.created_at).toLocaleString('pl-PL')}
                           </time>
@@ -507,7 +507,7 @@ export default function AdminSettlements() {
             <dl className="space-y-3 rounded-2xl border p-4 text-sm panel-cool">
               <div>
                 <dt className={LABEL}>Wnioskodawca</dt>
-                <dd className="mt-0.5 font-semibold">
+                <dd className="mt-0.5 font-semibold tabular-nums">
                   {dialog.row.first_name} {dialog.row.last_name},{' '}
                   {formatPln(dialog.row.amount_grosze)}
                 </dd>

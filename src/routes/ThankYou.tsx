@@ -22,7 +22,7 @@ export default function ThankYou() {
       <div className="container-prose grid min-h-[70vh] place-items-center py-16 text-center">
         <div>
           <div aria-hidden="true" className="mx-auto mb-8 w-28">
-            <Illustration name="ognisko" priority glow />
+            <Illustration name="ognisko" priority />
           </div>
 
           <p className="eyebrow mb-4 justify-center">Wpłata przyjęta</p>

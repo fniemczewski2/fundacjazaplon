@@ -13,15 +13,6 @@ export default function MissionBand() {
       aria-labelledby="mission-title"
       className="panel-brand on-brand section-gap relative overflow-hidden"
     >
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(44rem 26rem at 12% 110%, rgb(255 169 98 / 0.22), transparent 62%)',
-        }}
-      />
-
       <div className="relative container-max grid items-center gap-12 py-16 md:py-24 lg:grid-cols-12">
         <Reveal direction="left" className="lg:col-span-7">
           <p className="eyebrow mb-5">Kim jesteśmy</p>
@@ -52,7 +43,7 @@ export default function MissionBand() {
 
         <Reveal direction="right" delay={140} className="lg:col-span-5">
           <div className="mx-auto w-56 md:w-72 lg:ml-auto">
-            <Illustration name="megafon" float />
+            <Illustration name="megafon" />
           </div>
         </Reveal>
       </div>

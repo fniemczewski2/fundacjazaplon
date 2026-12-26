@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import {
   evaluateAccess,
+  generatePassword,
+  isGuestEmail,
   MAX_ALLOWED_EMAILS,
   parseEmails,
   sanitizeConfig,
+  validGuestPassword,
   type ToolsConfig,
 } from './toolsAccess.js';
 
@@ -23,14 +26,10 @@ describe('parseEmails', () => {
     expect(invalid).toEqual([]);
   });
 
-  it('odrzuca adresy spoza domeny i nieprawidłowe', () => {
-    const { valid, invalid } = parseEmails('x@gmail.com tekst ok@zaplon.org.pl @zaplon.org.pl');
-    expect(valid).toEqual(['ok@zaplon.org.pl']);
-    expect(invalid).toEqual(['x@gmail.com', 'tekst', '@zaplon.org.pl']);
-  });
-
-  it('nie dopasowuje domeny jako końcówki cudzej domeny', () => {
-    expect(parseEmails('a@evilzaplon.org.pl').valid).toEqual([]);
+  it('przyjmuje adresy spoza domeny organizacji i odrzuca nieprawidłowe', () => {
+    const { valid, invalid } = parseEmails('X@Gmail.com tekst ok@zaplon.org.pl @zaplon.org.pl');
+    expect(valid).toEqual(['x@gmail.com', 'ok@zaplon.org.pl']);
+    expect(invalid).toEqual(['tekst', '@zaplon.org.pl']);
   });
 });
 
@@ -56,10 +55,16 @@ describe('sanitizeConfig', () => {
     ['brak tablic', { enabled: true }],
     ['zły identyfikator narzędzia', { enabled: true, disabledTools: ['Swot!'], allowed: [] }],
     ['identyfikator nie jest tekstem', { enabled: true, disabledTools: [1], allowed: [] }],
-    ['adres spoza domeny', { enabled: true, disabledTools: [], allowed: ['x@gmail.com'] }],
+    ['adres nieprawidłowy', { enabled: true, disabledTools: [], allowed: ['to-nie-adres'] }],
     ['adres nie jest tekstem', { enabled: true, disabledTools: [], allowed: [5] }],
   ])('odrzuca: %s', (_name, input) => {
     expect(sanitizeConfig(input)).toBeNull();
+  });
+
+  it('przyjmuje adres spoza domeny organizacji', () => {
+    expect(
+      sanitizeConfig({ enabled: true, disabledTools: [], allowed: ['Gosc@Example.com'] })?.allowed,
+    ).toEqual(['gosc@example.com']);
   });
 
   it('odrzuca zbyt długą listę adresów', () => {
@@ -92,7 +97,41 @@ describe('evaluateAccess', () => {
     expect(evaluateAccess(config(), 'nowy@zaplon.org.pl', null).allowed).toBe(false);
   });
 
+  it('wpuszcza gościa spoza domeny, gdy jest na liście', () => {
+    const guest = config({ allowed: ['gosc@example.com'] });
+    expect(evaluateAccess(guest, 'Gosc@Example.com', null).allowed).toBe(true);
+    expect(evaluateAccess(guest, 'inny@example.com', null).allowed).toBe(false);
+  });
+
   it('osobie bez dostępu nie zwraca listy wyłączonych narzędzi', () => {
     expect(evaluateAccess(config(), 'nowy@zaplon.org.pl', null).disabledTools).toEqual([]);
+  });
+});
+
+describe('hasła gości', () => {
+  it('rozpoznaje gościa jako adres spoza domeny organizacji', () => {
+    expect(isGuestEmail('gosc@example.com')).toBe(true);
+    expect(isGuestEmail('jan@zaplon.org.pl')).toBe(false);
+    expect(isGuestEmail('nie-adres')).toBe(false);
+  });
+
+  it('wymaga 12-72 bajtów i tekstu', () => {
+    expect(validGuestPassword('a'.repeat(11))).toBe(false);
+    expect(validGuestPassword('a'.repeat(12))).toBe(true);
+    expect(validGuestPassword('a'.repeat(72))).toBe(true);
+    expect(validGuestPassword('a'.repeat(73))).toBe(false);
+    expect(validGuestPassword('ł'.repeat(37))).toBe(false); // 74 bajty
+    expect(validGuestPassword(123456789012)).toBe(false);
+  });
+
+  it('generuje hasło o żądanej długości, które przechodzi walidację i bez znaków podobnych do siebie', () => {
+    const passwords = Array.from({ length: 50 }, () => generatePassword());
+    for (const p of passwords) {
+      expect(p).toHaveLength(16);
+      expect(validGuestPassword(p)).toBe(true);
+      expect(p).toMatch(/^[a-zA-Z2-9]+$/);
+      expect(p).not.toMatch(/[0OIl1]/);
+    }
+    expect(new Set(passwords).size).toBe(50);
   });
 });

@@ -1,14 +1,12 @@
 import type { ServerResponse } from 'node:http';
-import { EMAIL_RE, MAX_EMAIL_LENGTH } from '../shared/validation.js';
+import { CONTACT_EMAIL } from '../shared/limits.js';
+import { MAX_EMAIL_LENGTH, isValidEmail } from '../shared/validation.js';
 import { serviceClient, supabaseEnv } from './_lib/auth.js';
 import { requireCaptcha } from './_lib/captcha.js';
-import { CONTACT_MESSAGE_MAX, FIELD_NAME_MAX } from './_lib/config.js';
+import { CONTACT_MESSAGE_MAX, CONTACT_MESSAGE_MIN, FIELD_NAME_MAX } from './_lib/config.js';
 import { escapeHtml, sendGraphMail } from './_lib/graph.js';
 import { asString, bodyOf, sendJson, shorten, type ApiRequest } from './_lib/http.js';
 import { rateLimited } from './_lib/rateLimit.js';
-
-const DEFAULT_RECIPIENT = 'biuro@zaplon.org.pl';
-const MIN_MESSAGE_LENGTH = 5;
 
 export default async function handler(req: ApiRequest, res: ServerResponse) {
   if (req.method !== 'POST') return sendJson(res, 405, { error: 'Metoda niedozwolona' });
@@ -19,9 +17,8 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
   const message = asString(body.message, CONTACT_MESSAGE_MAX + 1);
 
   if (!name) return sendJson(res, 400, { error: 'Podaj imię i nazwisko.' });
-  if (!EMAIL_RE.test(email) || email.length > MAX_EMAIL_LENGTH)
-    return sendJson(res, 400, { error: 'Podaj poprawny adres e-mail.' });
-  if (message.length < MIN_MESSAGE_LENGTH)
+  if (!isValidEmail(email)) return sendJson(res, 400, { error: 'Podaj poprawny adres e-mail.' });
+  if (message.length < CONTACT_MESSAGE_MIN)
     return sendJson(res, 400, { error: 'Napisz kilka słów wiadomości.' });
   if (message.length > CONTACT_MESSAGE_MAX)
     return sendJson(res, 400, {
@@ -38,7 +35,7 @@ export default async function handler(req: ApiRequest, res: ServerResponse) {
 
   try {
     await sendGraphMail({
-      to: process.env.CONTACT_RECIPIENT || DEFAULT_RECIPIENT,
+      to: process.env.CONTACT_RECIPIENT || CONTACT_EMAIL,
       replyTo: email,
       subject: 'Nowa wiadomość z formularza kontaktowego',
       html: [

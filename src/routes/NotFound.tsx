@@ -8,6 +8,7 @@ export default function NotFound() {
       <Seo
         title="Nie znaleziono strony | Fundacja „Zapłon”"
         description="Strona, której szukasz, nie istnieje."
+        noindex
       />
 
       <div className="container-prose grid min-h-[70vh] place-items-center py-16 text-center">

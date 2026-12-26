@@ -137,7 +137,7 @@ export default function DonateCard({ title = 'Wspieram' }: Readonly<Props>) {
                     type="button"
                     aria-pressed={active}
                     onClick={() => setAmount(val)}
-                    className={`btn justify-center ${active ? 'btn-primary' : 'btn-secondary'}`}
+                    className={`btn justify-center tabular-nums ${active ? 'btn-primary' : 'btn-secondary'}`}
                   >
                     {val}&nbsp;zł
                   </button>
@@ -199,7 +199,11 @@ export default function DonateCard({ title = 'Wspieram' }: Readonly<Props>) {
               <Turnstile onToken={setCaptchaToken} resetKey={captchaReset} />
             </div>
 
-            <button type="submit" disabled={isStripeLoading} className="btn btn-ember mt-6 w-full">
+            <button
+              type="submit"
+              disabled={isStripeLoading}
+              className="btn btn-ember mt-6 w-full tabular-nums"
+            >
               {isStripeLoading ? (
                 'Przekierowujemy do płatności…'
               ) : (

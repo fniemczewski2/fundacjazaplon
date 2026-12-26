@@ -41,10 +41,6 @@ type Props = {
   className?: string;
   /** Ilustracja nad zgięciem strony ładuje się od razu, reszta leniwie. */
   priority?: boolean;
-  /** Ciepła poświata pod spodem - dla motywu ognia. */
-  glow?: boolean;
-  /** Delikatne unoszenie się. Wyłączane automatycznie przez `prefers-reduced-motion`. */
-  float?: boolean;
 };
 
 export default function Illustration({
@@ -52,15 +48,13 @@ export default function Illustration({
   alt,
   className = '',
   priority = false,
-  glow = false,
-  float = false,
 }: Readonly<Props>) {
   const { w, h } = ILLUSTRATIONS[name];
   const base = `/images/illustrations/${name}`;
   const decorative = !alt;
 
   return (
-    <picture className={glow ? 'glow-ember inline-block' : 'inline-block'}>
+    <picture className="inline-block">
       <source srcSet={`${base}.webp`} type="image/webp" />
       <img
         src={`${base}.png`}
@@ -72,11 +66,7 @@ export default function Illustration({
         decoding={priority ? 'sync' : 'async'}
         fetchPriority={priority ? 'high' : undefined}
         draggable={false}
-        className={[
-          'h-auto w-full object-contain select-none',
-          float ? 'motion-safe:animate-float' : '',
-          className,
-        ]
+        className={['h-auto w-full object-contain select-none', className]
           .filter(Boolean)
           .join(' ')}
       />

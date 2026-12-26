@@ -31,7 +31,7 @@ export default function BackToTop() {
         document.getElementById('main-content')?.focus({ preventScroll: true });
       }}
       className={[
-        'fixed right-4 bottom-4 z-40 inline-flex size-12 items-center justify-center',
+        'fixed right-[max(1rem,env(safe-area-inset-right))] bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 inline-flex size-12 items-center justify-center',
         'rounded-full border bg-surface-raised text-ink transition-opacity duration-300',
         visible ? 'opacity-100' : 'pointer-events-none opacity-0',
       ].join(' ')}

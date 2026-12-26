@@ -3,11 +3,13 @@ import Seo from '../components/Seo';
 import Page from '../components/Page';
 import Reveal from '../components/Reveal';
 import { SkeletonList } from '../components/Skeleton';
-import { usePublishedPosts } from '../hooks/useAppData';
+import { useInfinitePublishedPosts } from '../hooks/useAppData';
 import { getErrorMessage } from '../lib/utils/errors';
 
 export default function Blog() {
-  const { data: posts = [], isPending, error } = usePublishedPosts();
+  const { data, isPending, error, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useInfinitePublishedPosts();
+  const posts = data?.pages.flatMap((page) => page.items) ?? [];
   const err = error ? getErrorMessage(error, 'Nie udało się wczytać wpisów.') : null;
   const loading = isPending;
 
@@ -48,6 +50,7 @@ export default function Blog() {
                   <div
                     aria-hidden="true"
                     className="aspect-[16/9] w-full overflow-hidden panel-cool"
+                    style={{ viewTransitionName: `post-cover-${p.id}` }}
                   >
                     {p.cover_url ? (
                       <img
@@ -93,6 +96,19 @@ export default function Blog() {
               </Reveal>
             ))}
           </ul>
+        )}
+
+        {!loading && !err && hasNextPage && (
+          <div className="mt-10 flex justify-center">
+            <button
+              type="button"
+              className="btn btn-secondary"
+              disabled={isFetchingNextPage}
+              onClick={() => void fetchNextPage()}
+            >
+              {isFetchingNextPage ? 'Wczytywanie…' : 'Pokaż więcej'}
+            </button>
+          </div>
         )}
       </Page>
     </>

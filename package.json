@@ -1,13 +1,14 @@
 {
   "name": "fundacjazaplon",
   "private": true,
-  "version": "1.4.7",
+  "version": "1.4.8",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "typecheck": "node node_modules/typescript-7/bin/tsc --noEmit",
     "lint": "oxlint",
     "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "test": "vitest run",
     "test:watch": "vitest",
     "release": "node scripts/release.mjs",

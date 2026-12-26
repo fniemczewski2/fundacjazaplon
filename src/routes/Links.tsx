@@ -105,7 +105,7 @@ export default function Links() {
       <div className="container-prose py-14">
         <Reveal className="text-center">
           <div aria-hidden="true" className="mx-auto mb-6 w-20">
-            <Illustration name="plomyk" priority glow />
+            <Illustration name="plomyk" priority />
           </div>
           <h1 className="section-title">Fundacja „Zapłon”</h1>
           <p className="lead mt-3">Wspieramy aktywność społeczną i budujemy kapitał społeczny.</p>

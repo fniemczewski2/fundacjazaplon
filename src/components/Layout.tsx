@@ -16,6 +16,8 @@ export default function Layout({ children }: Readonly<{ children?: React.ReactNo
       </a>
 
       <Navbar />
+      {/* Zajmuje miejsce stałego nagłówka, więc jego zwężanie nie przesuwa treści. */}
+      <div aria-hidden="true" className="header-spacer" />
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         {children}

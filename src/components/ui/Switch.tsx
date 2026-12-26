@@ -8,7 +8,7 @@ type SwitchProps = {
 /** Przełącznik: natywny checkbox (role=switch), więc działa z klawiatury i czytnikiem; klik w cały wiersz. */
 export default function Switch({ checked, onChange, title, hint }: Readonly<SwitchProps>) {
   return (
-    <label className="flex cursor-pointer items-start gap-3 py-2">
+    <label className="flex min-h-11 cursor-pointer items-start gap-3 py-2">
       <input
         type="checkbox"
         role="switch"

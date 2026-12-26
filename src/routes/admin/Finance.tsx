@@ -120,19 +120,21 @@ export default function AdminFinance() {
       <section className="border rounded-2xl p-5 space-y-4" aria-label="Saldo">
         <div>
           <div className="text-sm text-ink-muted">Dostępne do wypłaty</div>
-          <div className="text-4xl font-semibold mt-1">{formatMoneyList(data.available)}</div>
+          <div className="text-4xl font-semibold mt-1 tabular-nums">
+            {formatMoneyList(data.available)}
+          </div>
         </div>
         <dl className="grid gap-4 sm:grid-cols-2 text-sm">
           <div>
             <dt className="text-ink-muted">W trakcie rozliczania</dt>
-            <dd className="text-xl font-medium">{formatMoneyList(data.pending)}</dd>
+            <dd className="text-xl font-medium tabular-nums">{formatMoneyList(data.pending)}</dd>
             <dd className="text-xs text-ink-muted mt-0.5">
               Stripe udostępni te środki w ciągu kilku dni.
             </dd>
           </div>
           <div>
             <dt className="text-ink-muted">Wpłaty cykliczne</dt>
-            <dd className="text-xl font-medium">
+            <dd className="text-xl font-medium tabular-nums">
               {formatMoneyList(data.monthlyRecurring)} / mies.
             </dd>
             <dd className="text-xs text-ink-muted mt-0.5">{activeLabel(activeCount)}</dd>
@@ -177,7 +179,7 @@ export default function AdminFinance() {
                 key={s.id}
                 className="py-3 flex flex-wrap items-start justify-between gap-3 text-sm"
               >
-                <div className="min-w-0 space-y-0.5">
+                <div className="min-w-0 space-y-0.5 tabular-nums">
                   <div className="break-all">{s.email ?? 'brak e-maila'}</div>
                   {s.name && <div className="text-ink-muted">{s.name}</div>}
                   <div>

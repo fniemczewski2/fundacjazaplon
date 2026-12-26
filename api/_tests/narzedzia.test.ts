@@ -122,7 +122,7 @@ describe('api/staff: narzędzia (beta)', () => {
     await handler(
       request({
         action: 'tools-save',
-        config: { enabled: true, disabledTools: [], allowed: ['x@gmail.com'] },
+        config: { enabled: true, disabledTools: [], allowed: ['to-nie-jest-email'] },
       }),
       res,
     );

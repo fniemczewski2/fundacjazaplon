@@ -8,6 +8,10 @@
   --color-brand-deep: #10314f;
   --color-sky: #a6cbf0; /* błękit - tła pomocnicze, linki w ciemnym */
   --color-ember: #ffa962;
+  --color-ember-hover: #ffbb80;
+  --color-ember-mid: #d4741f;
+  /* Tekst na pomarańczowym wypełnieniu (9,2:1). */
+  --color-on-ember: #1a1a1a;
   --color-cream: #ffeeb5;
 
   /* Wersja pomarańczu bezpieczna dla tekstu w motywie jasnym (5,6:1 na tle). */
@@ -41,8 +45,8 @@
   --color-scrim: rgb(0 0 0 / 0.6);
 
   /* --- Typografia ------------------------------------------------------- */
-  --font-sans: 'Work Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-heading: 'Signika', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Work Sans', 'Work Sans Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Signika', 'Signika Fallback', ui-sans-serif, system-ui, sans-serif;
 
   --text-display: clamp(2.75rem, 1.6rem + 5vw, 5.5rem);
   --text-display--line-height: 0.96;
@@ -63,8 +67,6 @@
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
 
   --animate-fade-in: fade-in 220ms var(--ease-out-soft) both;
-  --animate-float: float 7s ease-in-out infinite;
-  --animate-flicker: flicker 3.4s ease-in-out infinite;
 
   @keyframes fade-in {
     from {
@@ -74,32 +76,6 @@
     to {
       opacity: 1;
       transform: none;
-    }
-  }
-
-  @keyframes float {
-    0%,
-    100% {
-      transform: translateY(0) rotate(0deg);
-    }
-    50% {
-      transform: translateY(-10px) rotate(-1.5deg);
-    }
-  }
-
-  @keyframes flicker {
-    0%,
-    100% {
-      opacity: 0.85;
-      transform: scale(1);
-    }
-    45% {
-      opacity: 1;
-      transform: scale(1.04);
-    }
-    70% {
-      opacity: 0.92;
-      transform: scale(0.99);
     }
   }
 }
@@ -155,11 +131,42 @@ html.dark {
   font-display: swap;
 }
 
+/* Czcionki zastępcze dopasowane metrykami do fontów marki: zamiana po wczytaniu nie przesuwa układu (CLS). */
+@font-face {
+  font-family: 'Signika Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 95.2%;
+  ascent-override: 98.7%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+
+@font-face {
+  font-family: 'Work Sans Fallback';
+  src: local('Arial'), local('Liberation Sans');
+  size-adjust: 112.5%;
+  ascent-override: 82.6%;
+  descent-override: 21.6%;
+  line-gap-override: 0%;
+}
+
 /* ==========================================================================
    WARSTWA BAZOWA
    ========================================================================== */
 
 @layer base {
+  /* Wysokość nagłówka w stanie rozwiniętym. Odstęp pod stałym nagłówkiem ma tę wartość,
+     więc zwężanie nagłówka przy przewijaniu nie przesuwa treści. */
+  :root {
+    --header-h: 5rem;
+  }
+
+  @media (min-width: 48rem) {
+    :root {
+      --header-h: 6rem;
+    }
+  }
+
   *,
   *::before,
   *::after {
@@ -168,6 +175,7 @@ html.dark {
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: calc(var(--header-h) + 0.5rem);
     scrollbar-gutter: stable;
     overscroll-behavior-y: none;
     font-family: var(--font-sans);
@@ -216,7 +224,7 @@ html.dark {
 
   ::selection {
     background: var(--color-ember);
-    color: #1a1a1a;
+    color: var(--color-on-ember);
   }
 
   img,
@@ -261,6 +269,11 @@ html.dark {
   /* Odstęp między sekcjami - jedno miejsce, jedna decyzja. */
   .section-gap {
     @apply mt-16 md:mt-24;
+  }
+
+  /* Miejsce zajmowane przez stały nagłówek (patrz Navbar). */
+  .header-spacer {
+    height: calc(var(--header-h) + env(safe-area-inset-top) + 1px);
   }
 
   /* Link „przejdź do treści” - widoczny dopiero po sfokusowaniu klawiaturą. */
@@ -383,11 +396,11 @@ html.dark {
   /* Pomarańcz jako wypełnienie z ciemnym tekstem - 9,2:1, działa w obu motywach. */
   .btn-ember {
     background: var(--color-ember);
-    color: #1a1a1a;
+    color: var(--color-on-ember);
   }
 
   .btn-ember:not(:disabled):hover {
-    background: #ffbb80;
+    background: var(--color-ember-hover);
   }
 
   .btn-secondary {
@@ -508,6 +521,7 @@ html.dark {
      spójny z motywem. */
 
   .prose {
+    max-width: 70ch;
     color: var(--color-ink);
     line-height: 1.7;
   }
@@ -602,22 +616,6 @@ html.dark {
 
   /* --- Ozdoby ----------------------------------------------------------- */
 
-  /* Ciepła poświata pod ilustracjami „ognia”. */
-  .glow-ember {
-    position: relative;
-    isolation: isolate;
-  }
-
-  .glow-ember::after {
-    content: '';
-    position: absolute;
-    inset: 8% 8% 0;
-    z-index: -1;
-    border-radius: 999px;
-    background: radial-gradient(circle at 50% 60%, rgb(255 169 98 / 0.45), rgb(255 169 98 / 0) 68%);
-    filter: blur(6px);
-  }
-
   /* Delikatna siatka kropek - tło pasm sekcji. */
   .bg-dots {
     background-image: radial-gradient(var(--color-line-strong) 1px, transparent 1px);
@@ -625,7 +623,12 @@ html.dark {
   }
 
   .text-gradient-ember {
-    background: linear-gradient(96deg, var(--color-ember-ink), #d4741f 55%, var(--color-ember-ink));
+    background: linear-gradient(
+      96deg,
+      var(--color-ember-ink),
+      var(--color-ember-mid) 55%,
+      var(--color-ember-ink)
+    );
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
@@ -633,5 +636,33 @@ html.dark {
 
   .edge-fade-top {
     mask-image: linear-gradient(to bottom, transparent, black 12%);
+  }
+}
+
+/* ==========================================================================
+   PRZEJŚCIA MIĘDZY WIDOKAMI (View Transitions API)
+   ========================================================================== */
+
+/* Nagłówek jest elementem współdzielonym: nie wygasza się razem z treścią strony. */
+.site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 180ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-out-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

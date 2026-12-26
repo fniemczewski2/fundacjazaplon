@@ -130,7 +130,7 @@ export default function Agreement() {
                       className={`rounded-2xl border-2 p-4 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
                         active
                           ? 'border-brand bg-surface-cool'
-                          : 'border-line-strong hover:border-brand-ink'
+                          : 'border-field-border hover:border-brand-ink'
                       }`}
                     >
                       <span className="font-heading block text-lg font-semibold">

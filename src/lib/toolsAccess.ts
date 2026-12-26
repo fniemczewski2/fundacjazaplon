@@ -20,5 +20,12 @@ export const fetchToolsAccess = () =>
 export const fetchToolsConfig = () =>
   call<ToolsConfig>({ action: 'tools-get' }, 'Nie udało się wczytać ustawień narzędzi.');
 
+/** Ustawia albo resetuje hasło gościa (tylko super administrator; adres musi być na zapisanej liście). */
+export const setGuestPassword = (email: string, password: string) =>
+  call<{ ok: true; created: boolean }>(
+    { action: 'tools-guest-password', email, password },
+    'Nie udało się ustawić hasła.',
+  );
+
 export const saveToolsConfig = (config: ToolsConfig) =>
   call<ToolsConfig>({ action: 'tools-save', config }, 'Nie udało się zapisać ustawień narzędzi.');

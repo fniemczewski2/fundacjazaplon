@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { applyConsent, readConsent, setConsent } from '../lib/analytics';
 import { CONSENT_REOPEN_EVENT } from '../lib/config';
@@ -6,14 +6,28 @@ import { CONSENT_REOPEN_EVENT } from '../lib/config';
 /** Baner zgody na analitykę. Do czasu wyboru (i po odmowie) żadne dane nie trafiają do Google. */
 export default function CookieConsent() {
   const [isVisible, setIsVisible] = useState(() => readConsent() === null);
+  const bannerRef = useRef<HTMLElement>(null);
+  const reopened = useRef(false);
 
   useEffect(() => {
     applyConsent(readConsent());
 
-    const reopen = () => setIsVisible(true);
+    const reopen = () => {
+      reopened.current = true;
+      setIsVisible(true);
+    };
     window.addEventListener(CONSENT_REOPEN_EVENT, reopen);
     return () => window.removeEventListener(CONSENT_REOPEN_EVENT, reopen);
   }, []);
+
+  // Ponowne otwarcie ze stopki przenosi fokus na baner, żeby użytkownik klawiatury i czytnika
+  // od razu trafił w wybór zgody.
+  useEffect(() => {
+    if (isVisible && reopened.current) {
+      reopened.current = false;
+      bannerRef.current?.focus();
+    }
+  }, [isVisible]);
 
   const choose = (value: 'accepted' | 'rejected') => {
     setConsent(value);
@@ -24,8 +38,10 @@ export default function CookieConsent() {
 
   return (
     <section
+      ref={bannerRef}
+      tabIndex={-1}
       aria-label="Zgoda na pliki cookie"
-      className="fixed bottom-0 left-0 z-[9999] flex w-full flex-col items-center justify-between gap-4 border-t-2 border-line bg-surface-raised px-6 py-4 font-sans text-ink md:flex-row"
+      className="fixed bottom-0 left-0 z-[110] flex w-full flex-col items-center justify-between gap-4 border-t-2 border-line bg-surface-raised pt-4 pr-[max(1.5rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1.5rem,env(safe-area-inset-left))] font-sans text-ink outline-none md:flex-row"
     >
       <p className="m-0 max-w-3xl text-center text-sm leading-relaxed md:text-left">
         <strong>Szanujemy Twoją prywatność.</strong> Używamy plików cookie do statystyk (Google

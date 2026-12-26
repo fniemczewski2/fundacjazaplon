@@ -1,12 +1,15 @@
 import type { ServerResponse } from 'node:http';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { authenticateStaff, identifyUser } from './auth.js';
+import { authenticateStaff, identifyUser, superAdminEmail } from './auth.js';
 import { sendJson, shorten, type ApiRequest, type JsonObject } from './http.js';
+import { logSecurityEvent } from './securityEvents.js';
 import {
   DEFAULT_TOOLS_CONFIG,
   evaluateAccess,
+  isGuestEmail,
   MANAGE_TOOLS_ROLE,
   sanitizeConfig,
+  validGuestPassword,
   type ToolsConfig,
 } from '../../shared/toolsAccess.js';
 
@@ -65,15 +68,69 @@ async function saveConfig(db: SupabaseClient, config: ToolsConfig, by: string): 
   }
 }
 
-export type ToolsAction = 'tools-me' | 'tools-get' | 'tools-save';
+const USER_PAGES = 10;
+const USER_PER_PAGE = 200;
+
+/** Szuka konta w Supabase Auth po adresie (brak wyszukiwania po e-mailu w API administracyjnym). */
+async function findAuthUserId(db: SupabaseClient, email: string): Promise<string | null> {
+  for (let page = 1; page <= USER_PAGES; page += 1) {
+    const { data, error } = await db.auth.admin.listUsers({ page, perPage: USER_PER_PAGE });
+    if (error) throw error;
+    const user = data.users.find((u) => u.email?.toLowerCase() === email);
+    if (user) return user.id;
+    if (data.users.length < USER_PER_PAGE) break;
+  }
+  return null;
+}
+
+/**
+ * Ustawia albo resetuje hasło gościa (konto spoza domeny, które jest na zapisanej liście osób z dostępem).
+ * Adres jest oznaczany jako potwierdzony, bo o dostępie decyduje lista, a nie wiadomość weryfikacyjna.
+ */
+async function setGuestPassword(
+  db: SupabaseClient,
+  email: string,
+  password: string,
+): Promise<{ created: boolean }> {
+  const listed = await db.from('tools_access').select('email').eq('email', email).maybeSingle();
+  if (listed.error) throw listed.error;
+  if (!listed.data)
+    throw new GuestPasswordError(409, 'Najpierw zapisz adres na liście osób z dostępem.');
+
+  const id = await findAuthUserId(db, email);
+  const result = id
+    ? await db.auth.admin.updateUserById(id, { password, email_confirm: true })
+    : await db.auth.admin.createUser({ email, password, email_confirm: true });
+  if (result.error) {
+    if (result.error.status === 422) {
+      throw new GuestPasswordError(400, 'Hasło nie spełnia wymagań ustawionych w Supabase.');
+    }
+    throw result.error;
+  }
+  return { created: !id };
+}
+
+class GuestPasswordError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+export type ToolsAction = 'tools-me' | 'tools-get' | 'tools-save' | 'tools-guest-password';
 
 export const isToolsAction = (action: unknown): action is ToolsAction =>
-  action === 'tools-me' || action === 'tools-get' || action === 'tools-save';
+  action === 'tools-me' ||
+  action === 'tools-get' ||
+  action === 'tools-save' ||
+  action === 'tools-guest-password';
 
 /**
  * Dostęp do beta-wersji narzędzi (wywoływany z /api/staff, żeby nie zwiększać liczby funkcji Vercel).
- * - `tools-me`: każda zalogowana osoba z kontem w domenie organizacji; odpowiedź mówi, czy wolno jej korzystać
- *   i które narzędzia są wyłączone. Przy błędzie odczytu ustawień dostęp jest zamknięty.
+ * - `tools-me`: każda zalogowana osoba z potwierdzonym adresem (także spoza domeny organizacji); odpowiedź mówi,
+ *   czy wolno jej korzystać i które narzędzia są wyłączone. Przy błędzie odczytu ustawień dostęp jest zamknięty.
  * - `tools-get` / `tools-save`: ustawienia, tylko dla roli z MANAGE_TOOLS_ROLE.
  */
 export async function handleToolsAction(
@@ -84,7 +141,7 @@ export async function handleToolsAction(
 ): Promise<void> {
   try {
     if (action === 'tools-me') {
-      const identity = await identifyUser(req, res, 'narzedzia');
+      const identity = await identifyUser(req, res, 'narzedzia', { allowExternal: true });
       if (!identity) return;
       let config = DEFAULT_TOOLS_CONFIG;
       try {
@@ -99,11 +156,33 @@ export async function handleToolsAction(
     const staff = await authenticateStaff(req, res, 'narzedzia', MANAGE_TOOLS_ROLE);
     if (!staff) return;
 
+    if (action === 'tools-guest-password') {
+      const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+      if (!isGuestEmail(email) || email === superAdminEmail()) {
+        sendJson(res, 400, {
+          error: 'Hasło można ustawić tylko gościowi spoza domeny organizacji.',
+        });
+        return;
+      }
+      if (!validGuestPassword(body.password)) {
+        sendJson(res, 400, { error: 'Hasło musi mieć od 12 do 72 znaków.' });
+        return;
+      }
+      const { created } = await setGuestPassword(staff.db, email, body.password);
+      await logSecurityEvent(staff.db, req, 'guest_password_set', {
+        by: staff.adminEmail,
+        target: email,
+        created,
+      });
+      sendJson(res, 200, { ok: true, created });
+      return;
+    }
+
     if (action === 'tools-save') {
       const config = sanitizeConfig(body.config);
       if (!config) {
         sendJson(res, 400, {
-          error: 'Nieprawidłowe ustawienia. Adresy muszą należeć do domeny organizacji.',
+          error: 'Nieprawidłowe ustawienia. Sprawdź adresy e-mail.',
         });
         return;
       }
@@ -111,6 +190,10 @@ export async function handleToolsAction(
     }
     sendJson(res, 200, await loadConfig(staff.db));
   } catch (error) {
+    if (error instanceof GuestPasswordError) {
+      sendJson(res, error.status, { error: error.message });
+      return;
+    }
     console.error('narzedzia:', shorten(error));
     sendJson(res, 500, {
       error: isMissingTable(error)

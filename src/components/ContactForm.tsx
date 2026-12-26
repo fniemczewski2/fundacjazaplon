@@ -5,6 +5,7 @@ import Turnstile from './Turnstile';
 import PrivacyPolicyLink from './PrivacyPolicyLink';
 import { postJson } from '../lib/api';
 import { getErrorMessage } from '../lib/utils/errors';
+import { CONTACT_MESSAGE_MAX, CONTACT_MESSAGE_MIN, FIELD_NAME_MAX } from '../../shared/limits';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
 
@@ -60,7 +61,7 @@ export default function ContactForm() {
                 {...a11y}
                 type="text"
                 required
-                maxLength={200}
+                maxLength={FIELD_NAME_MAX}
                 autoComplete="name"
                 placeholder="Jan Kowalski"
                 value={name}
@@ -92,8 +93,8 @@ export default function ContactForm() {
               {...a11y}
               rows={6}
               required
-              minLength={5}
-              maxLength={5000}
+              minLength={CONTACT_MESSAGE_MIN}
+              maxLength={CONTACT_MESSAGE_MAX}
               placeholder="W czym możemy pomóc?"
               value={message}
               onChange={(e) => setMessage(e.target.value)}

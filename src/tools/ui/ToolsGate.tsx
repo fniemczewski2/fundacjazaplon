@@ -89,7 +89,7 @@ export default function ToolsGate({ children }: Readonly<{ children: React.React
       return (
         <Message
           title="Narzędzia są w wersji beta"
-          text="Dostęp mają wybrane osoby z kontem w domenie fundacji. Zaloguj się, a potem wróć na tę stronę."
+          text="Dostęp mają wybrane osoby. Zaloguj się kontem fundacji albo kontem gościa, a potem wróć na tę stronę."
         >
           <Link href="/admin/login" className="btn btn-primary">
             Zaloguj się

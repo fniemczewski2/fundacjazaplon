@@ -41,14 +41,6 @@ export default function Hero({
 }: Readonly<Props>) {
   return (
     <div className="relative overflow-hidden panel-warm border-b">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(60rem 32rem at 88% -12%, rgb(255 169 98 / 0.30), transparent 62%)',
-        }}
-      />
       <div aria-hidden="true" className="bg-dots pointer-events-none absolute inset-0 opacity-40" />
 
       <div className="relative container-max py-16 md:py-24">
