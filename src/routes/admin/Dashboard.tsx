@@ -10,6 +10,7 @@ import {
 import Loader from '../../components/Loader';
 import { useStaff } from '../../app/staffContext';
 import { ROLE_LABELS } from '../../../shared/roles';
+import { MANAGE_TOOLS_ROLE } from '../../../shared/toolsAccess';
 
 export default function AdminDashboard() {
   const { role, can } = useStaff();
@@ -67,10 +68,11 @@ export default function AdminDashboard() {
           <NavItem to="/admin/dokumenty">Dokumenty</NavItem>
           <NavItem to="/admin/strony/materials">Materiały do pobrania</NavItem>
 
-          {can('super_admin') && (
+          {(can('super_admin') || can(MANAGE_TOOLS_ROLE)) && (
             <>
               <SectionLabel>Administracja</SectionLabel>
-              <NavItem to="/admin/uprawnienia">Uprawnienia</NavItem>
+              {can('super_admin') && <NavItem to="/admin/uprawnienia">Uprawnienia</NavItem>}
+              {can(MANAGE_TOOLS_ROLE) && <NavItem to="/admin/narzedzia">Narzędzia (beta)</NavItem>}
             </>
           )}
         </nav>

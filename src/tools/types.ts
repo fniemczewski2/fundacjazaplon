@@ -40,7 +40,7 @@ export type Slice = { title: string; fields: Field[]; example: SliceData };
 
 export type Drawing = { width: number; height: number; content: ReactNode };
 
-export type Category = 'projekt' | 'analiza' | 'rozwoj' | 'samorzad';
+export type Category = 'projekt' | 'analiza' | 'rozwoj' | 'samorzad' | 'komunikacja';
 
 export type Tool = {
   id: string;
@@ -49,6 +49,8 @@ export type Tool = {
   summary: string;
   /** Krótka instrukcja wyświetlana nad formularzem. */
   howTo: string;
+  /** Rozwijana instrukcja krok po kroku: sekcje z listami punktów. */
+  guide?: { title: string; items: string[] }[];
   /** Zbiory danych, z których korzysta narzędzie. Pierwszy jest główny. */
   slices: string[];
   draw: (store: Store) => Drawing;

@@ -1,4 +1,5 @@
 import { charCount, daysBetween } from './defs/grant';
+import { LIMITS, textStats } from './defs/social';
 import { buildPdf, pageBreaks, pageLayout } from './pdf';
 import { createElement, Fragment } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -34,9 +35,9 @@ const storeFor = (names: string[], source: 'example' | 'empty'): Store =>
   );
 
 describe('rejestr narzędzi', () => {
-  it('ma 55 narzędzi o unikalnych identyfikatorach i istniejących zbiorach danych', () => {
-    expect(TOOLS).toHaveLength(55);
-    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(55);
+  it('ma 62 narzędzia o unikalnych identyfikatorach i istniejących zbiorach danych', () => {
+    expect(TOOLS).toHaveLength(62);
+    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(62);
     for (const tool of TOOLS) for (const name of tool.slices) expect(SLICES[name]).toBeDefined();
   });
 
@@ -246,5 +247,34 @@ describe('wniosek o grant', () => {
   });
   it('liczy znaki Unicode, nie jednostki UTF-16', () => {
     expect(charCount('żółć 😀')).toBe(6);
+  });
+});
+
+describe('media społecznościowe', () => {
+  it('liczy znaki Unicode, hashtagi i oznaczenia', () => {
+    expect(textStats('żółć 😀 #wolontariat #Zapłon @fundacja a#nie')).toEqual({
+      chars: 43,
+      hashtags: 2,
+      mentions: 1,
+    });
+  });
+
+  it('zna limity trzech platform', () => {
+    expect(LIMITS.instagram).toMatchObject({ max: 2200, hashtags: 30, mentions: 20 });
+    expect(LIMITS.linkedin?.max).toBe(3000);
+    expect(LIMITS.facebook?.max).toBe(63206);
+  });
+
+  it('ostrzega o rolce bez hooka na początku i o nadmiarze znaków', () => {
+    const reel = TOOLS.find((t) => t.id === 'skrypt-rolki');
+    const store = storeFor(['reelscript'], 'example');
+    expect(reel?.check?.(store)).toEqual([]);
+    store.reelscript = {
+      ...store.reelscript,
+      scenes: [{ id: 'a', part: 'value', sec: 200, spoken: 'x', onscreen: '', visual: '' }],
+    };
+    const warnings = reel?.check?.(store) ?? [];
+    expect(warnings.join(' ')).toContain('hookiem');
+    expect(warnings.join(' ')).toContain('3 minuty');
   });
 });

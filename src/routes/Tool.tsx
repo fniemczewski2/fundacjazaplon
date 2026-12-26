@@ -107,6 +107,25 @@ function Workspace({ tool }: Readonly<{ tool: ToolDefinition }>) {
       <h1 className="section-title mt-4">{tool.name}</h1>
       <p className="lead mt-2 max-w-3xl">{tool.summary}</p>
       <p className="muted mt-2 max-w-3xl text-sm">{tool.howTo}</p>
+      {tool.guide && (
+        <details className="card mt-4 max-w-3xl p-4">
+          <summary className="cursor-pointer py-1 font-heading text-lg font-semibold">
+            Instrukcja krok po kroku
+          </summary>
+          <div className="mt-3 space-y-4 text-sm">
+            {tool.guide.map((section) => (
+              <section key={section.title}>
+                <h2 className="font-semibold">{section.title}</h2>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {section.items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </details>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Pobierz">

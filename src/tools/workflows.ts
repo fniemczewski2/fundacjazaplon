@@ -106,6 +106,22 @@ export const WORKFLOWS: Workflow[] = [
       { tool: 'cykl-kolba', why: 'Wyciągnij wnioski z doświadczenia.' },
     ],
   },
+  {
+    id: 'social',
+    name: 'Posty i rolki w mediach społecznościowych',
+    summary: 'Od odbiorcy i planu publikacji po hook, kontrolę zgód i analizę wyników.',
+    steps: [
+      { tool: 'opis-grupy', why: 'Ustal, do kogo mówisz.' },
+      { tool: 'kolo-archetypow', why: 'Określ ton wypowiedzi organizacji.' },
+      { tool: 'kalendarz-tresci', why: 'Rozplanuj publikacje i osoby odpowiedzialne.' },
+      { tool: 'brief-posta', why: 'Napisz post w limicie platformy.' },
+      { tool: 'warsztat-hookow', why: 'Wybierz najlepszy początek posta lub rolki.' },
+      { tool: 'skrypt-rolki', why: 'Rozpisz rolkę na sceny.' },
+      { tool: 'licznik-znakow', why: 'Sprawdź długość tekstu na każdej platformie.' },
+      { tool: 'kontrola-publikacji', why: 'Sprawdź zgody, format i zatwierdzenie.' },
+      { tool: 'analiza-postow', why: 'Porównaj wyniki i popraw następne publikacje.' },
+    ],
+  },
 ];
 
 export const findWorkflow = (id: string | null): Workflow | undefined =>

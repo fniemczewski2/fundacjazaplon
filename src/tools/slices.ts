@@ -9,6 +9,7 @@ import { learningSlices } from './defs/learning';
 import { organizationSlices } from './defs/organization';
 import { planningSlices } from './defs/planning';
 import { scheduleSlices } from './defs/schedule';
+import { socialSlices } from './defs/social';
 import type { Slice } from './types';
 
 export const SLICES: Record<string, Slice> = {
@@ -30,4 +31,5 @@ export const SLICES: Record<string, Slice> = {
   ...brandSlices,
   ...councilSlices,
   ...grantSlices,
+  ...socialSlices,
 };
