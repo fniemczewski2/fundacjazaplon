@@ -117,6 +117,7 @@ export const WORKFLOWS: Workflow[] = [
       { tool: 'brief-posta', why: 'Napisz post w limicie platformy.' },
       { tool: 'warsztat-hookow', why: 'Wybierz najlepszy początek posta lub rolki.' },
       { tool: 'skrypt-rolki', why: 'Rozpisz rolkę na sceny.' },
+      { tool: 'plan-dzwieku', why: 'Dobierz efekty dźwiękowe i zapisz licencje plików.' },
       { tool: 'licznik-znakow', why: 'Sprawdź długość tekstu na każdej platformie.' },
       { tool: 'kontrola-publikacji', why: 'Sprawdź zgody, format i zatwierdzenie.' },
       { tool: 'analiza-postow', why: 'Porównaj wyniki i popraw następne publikacje.' },

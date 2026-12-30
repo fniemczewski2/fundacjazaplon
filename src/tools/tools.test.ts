@@ -35,9 +35,9 @@ const storeFor = (names: string[], source: 'example' | 'empty'): Store =>
   );
 
 describe('rejestr narzędzi', () => {
-  it('ma 62 narzędzia o unikalnych identyfikatorach i istniejących zbiorach danych', () => {
-    expect(TOOLS).toHaveLength(62);
-    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(62);
+  it('ma 63 narzędzia o unikalnych identyfikatorach i istniejących zbiorach danych', () => {
+    expect(TOOLS).toHaveLength(63);
+    expect(new Set(TOOLS.map((t) => t.id)).size).toBe(63);
     for (const tool of TOOLS) for (const name of tool.slices) expect(SLICES[name]).toBeDefined();
   });
 
@@ -276,5 +276,65 @@ describe('media społecznościowe', () => {
     const warnings = reel?.check?.(store) ?? [];
     expect(warnings.join(' ')).toContain('hookiem');
     expect(warnings.join(' ')).toContain('3 minuty');
+  });
+});
+
+describe('efekty dźwiękowe', () => {
+  const plan = TOOLS.find((t) => t.id === 'plan-dzwieku');
+  const example = () => storeFor(['sfxplan', 'sfxlicenses'], 'example');
+
+  it('przykład nie ma ostrzeżeń', () => {
+    expect(plan?.check?.(example())).toEqual([]);
+  });
+
+  it('ostrzega o riserze bez puenty 2 s później', () => {
+    const store = example();
+    const original = (store.sfxplan?.cues ?? []) as { id: string; event: string; at: number }[];
+    const cues = original.map((c) => (c.event === 'punchline' ? { ...c, at: 30 } : c));
+    store.sfxplan = { ...store.sfxplan, cues };
+    expect((plan?.check?.(store) ?? []).join(' ')).toContain('Riser');
+  });
+
+  it('ostrzega o efekcie w trakcie ciszy i o pliku bez wpisu licencji', () => {
+    const store = example();
+    store.sfxplan = {
+      ...store.sfxplan,
+      cues: [
+        { id: 'a', at: 10, event: 'silence', file: '', note: '' },
+        { id: 'b', at: 10.2, event: 'title', file: 'nowy.wav', note: '' },
+      ],
+    };
+    const text = (plan?.check?.(store) ?? []).join(' ');
+    expect(text).toContain('Cisza');
+    expect(text).toContain('nowy.wav');
+  });
+
+  it('wymaga atrybucji przy CC BY i odradza CC BY-NC', () => {
+    const store = example();
+    store.sfxlicenses = {
+      files: [
+        {
+          id: 'a',
+          name: 'a.wav',
+          source: 'freesound',
+          license: 'ccby',
+          url: 'x',
+          date: '2027-04-06',
+          credit: '',
+        },
+        {
+          id: 'b',
+          name: 'b.wav',
+          source: 'freesound',
+          license: 'ccbync',
+          url: 'x',
+          date: '2027-04-06',
+          credit: '',
+        },
+      ],
+    };
+    const text = (plan?.check?.(store) ?? []).join(' ');
+    expect(text).toContain('atrybucji');
+    expect(text).toContain('CC BY-NC');
   });
 });

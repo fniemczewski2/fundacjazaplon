@@ -59,7 +59,8 @@ type ColumnProps = {
   onChange: (value: Value) => void;
 };
 
-function ColumnInput({ column, row, data, store, onChange }: Readonly<ColumnProps>) {
+/** Kontrolka jednej kolumny wiersza (formularz i okienko na schemacie). */
+export function ColumnInput({ column, row, data, store, onChange }: Readonly<ColumnProps>) {
   const id = useId();
   const value = row[column.key];
   const label = (
@@ -204,14 +205,17 @@ type FieldProps = {
 };
 
 /** Nazwa wiersza w nagłówku: pierwsze wypełnione pole tekstowe (nazwa ma pierwszeństwo przed kodem). */
-function rowTitle(row: Row, columns: Column[]): string {
+export function rowTitle(row: Row, columns: Column[]): string {
   const value = (key: string) => str(row[key]).trim();
   const [first] = columns
     .filter((c) => (c.type === 'text' || c.type === 'textarea') && value(c.key))
     .map((c) => value(c.key));
   const code = value('code');
   if (code && value('name')) return `${code} – ${value('name')}`;
-  return first ?? 'Nowa pozycja';
+  const choice = columns.find((c) => c.type === 'select');
+  const label =
+    choice?.type === 'select' && choice.options.find((o) => o.value === row[choice.key])?.label;
+  return first ?? (label || 'Nowa pozycja');
 }
 
 type RowProps = {

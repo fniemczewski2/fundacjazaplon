@@ -305,7 +305,7 @@ export const councilSlices: Record<string, Slice> = {
 
 function regulation(store: Store): Drawing {
   const data = slice(store, 'regulation');
-  const label: Record<string, Cell> = {
+  const label: Record<string, Exclude<Cell, string>> = {
     yes: { text: 'tak', color: C.success, bold: true },
     part: { text: 'częściowo', color: C.emberInk, bold: true },
     no: { text: 'nie', color: C.danger, bold: true },
@@ -318,7 +318,7 @@ function regulation(store: Store): Drawing {
     RULES.map((r): Cell[] => [
       r.label,
       r.law ?? { text: 'dobra praktyka', color: C.muted },
-      label[str(data[r.key])] ?? '',
+      { text: '', ...label[str(data[r.key])], edit: `regulation.${r.key}` },
     ]),
     46,
   );
@@ -562,7 +562,13 @@ function councilBudget(store: Store): Drawing {
     [120, 260, 110, 110, 160],
     ['Data', 'Opis', 'Kwota', 'Stan po', 'Dowód'],
     [
-      ['', 'Stan na początek', '', pln(num(b.data.opening)), ''],
+      [
+        '',
+        'Stan na początek',
+        '',
+        { text: pln(num(b.data.opening)), edit: 'councilBudget.opening' },
+        '',
+      ],
       ...b.lines.map((l): Cell[] => [
         str(l.row.date),
         str(l.row.name),
@@ -612,6 +618,7 @@ export const councilTools: Tool[] = [
   },
   {
     id: 'su-wybory',
+    sorted: ['elections.candidates'],
     name: 'Wybory do samorządu',
     category: 'samorzad',
     summary: 'Harmonogram, frekwencja, wyniki i protokół komisji.',
@@ -631,6 +638,7 @@ export const councilTools: Tool[] = [
   },
   {
     id: 'su-plan-pracy',
+    sorted: ['workplan.items'],
     name: 'Roczny plan pracy samorządu',
     category: 'samorzad',
     summary: 'Działania w miesiącach roku szkolnego, odpowiedzialni i status.',

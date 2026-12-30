@@ -205,6 +205,7 @@ function audience(store: Store): Drawing {
 export const audienceTools: Tool[] = [
   {
     id: 'diagnoza-grupy',
+    sorted: ['diagnosis.needs'],
     name: 'Diagnoza potrzeb grupy docelowej',
     category: 'analiza',
     summary: 'Potrzeby, dane na ich potwierdzenie i priorytety.',

@@ -1,5 +1,6 @@
 import { C, empty, grid, table, Txt, type Card, type Cell } from '../draw';
 import { area, example, list, opts, pairs, text } from '../fields';
+import { plain } from '../marks';
 import type { Drawing, Slice, Store, Tool } from '../types';
 import { newId, rows, slice, str } from '../values';
 
@@ -332,14 +333,14 @@ function toKanban(store: Store, own: (name: string) => boolean): Store | string 
 
 function eisenhower(store: Store): Drawing {
   const items = rows(slice(store, 'eisenhower').items);
-  if (!items.length) return empty();
   const quad = (urgent: string, important: string, title: string, fill: string): Card => ({
     title,
     fill,
     accent: C.brand,
+    group: `eisenhower.items?urgent=${urgent}&important=${important}`,
     body: items
       .filter((r) => r.urgent === urgent && r.important === important)
-      .map((r) => `• ${str(r.name)}${str(r.owner) ? ` (${str(r.owner)})` : ''}`),
+      .map((r) => `• ${str(r.name)}${plain(str(r.owner)) ? ` (${str(r.owner)})` : ''}`),
   });
   const g = grid(
     [
@@ -417,6 +418,7 @@ export const planningTools: Tool[] = [
   },
   {
     id: 'eisenhower',
+    groups: { 'eisenhower.items': ['urgent', 'important'] },
     name: 'Macierz Eisenhowera',
     category: 'rozwoj',
     summary: 'Podział zadań według pilności i ważności.',

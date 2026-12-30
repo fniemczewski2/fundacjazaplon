@@ -1,6 +1,7 @@
 import { compareWbs, computeCba, computeEvm, contributionGap, inWbsBranch } from '../calc';
 import { Arrow, Box, C, empty, table, Txt, wrap, type Cell } from '../draw';
 import { area, example, list, number, opts, pairs, select } from '../fields';
+import { plain } from '../marks';
 import type { Drawing, Row, Slice, Store, Tool } from '../types';
 import { fmt, num, pln, rows, slice, str } from '../values';
 
@@ -25,7 +26,7 @@ export const financeSlices: Record<string, Slice> = {
         'Elementy WBS',
         'element',
         [
-          { type: 'text', key: 'code', label: 'Kod (np. 1.2)' },
+          { type: 'text', key: 'code', label: 'Kod (np. 1.2)', raw: true },
           { type: 'text', key: 'name', label: 'Nazwa' },
           { type: 'text', key: 'owner', label: 'Odpowiedzialny (rola)' },
           { type: 'number', key: 'hours', label: 'Godziny', min: 0 },
@@ -359,12 +360,12 @@ function wbs(store: Store): Drawing {
       const w = W - indent;
       const title = wrap(`${str(r.code)}  ${str(r.name)}`, w - 16, 13, 600);
       const meta = [str(r.owner), `${fmt(hoursOf(str(r.code)))} h`, str(r.deliverable)]
-        .filter(Boolean)
+        .filter((part) => plain(part))
         .join(' · ');
       const sub = wrap(meta, w - 16, 11);
       const h = title.length * 18 + sub.length * 15 + 16;
       const node = (
-        <g key={r.id}>
+        <g key={r.id} data-row={`wbs.items.${r.id}`}>
           <Box
             x={x + indent}
             y={y}
@@ -993,7 +994,7 @@ function advice(c: ReturnType<typeof contributionValues>['checks'][number], rate
 
 function contribution(store: Store): Drawing {
   const v = contributionValues(store);
-  if (!v.total) return empty('Brak kosztów. Uzupełnij pozycje kosztorysu pod podglądem.');
+  if (!v.total) return empty('Brak kosztów. Dodaj pozycje kosztorysu przyciskiem pod schematem.');
   const part = (label: string, amount: number): Cell[] => [
     label,
     pln(amount),
@@ -1049,6 +1050,7 @@ function contribution(store: Store): Drawing {
 export const financeTools: Tool[] = [
   {
     id: 'wbs',
+    sorted: ['wbs.items'],
     name: 'WBS – struktura podziału prac',
     category: 'projekt',
     summary: 'Hierarchia zakresu od projektu do pakietów roboczych.',
@@ -1060,6 +1062,7 @@ export const financeTools: Tool[] = [
   },
   {
     id: 'kosztorys',
+    groups: { 'costs.items': ['wbs'] },
     name: 'Kosztorys zadaniowy (WBS)',
     category: 'projekt',
     summary: 'Koszty przypisane do elementów WBS z sumami i źródłami finansowania.',

@@ -297,7 +297,7 @@ function tree(name: string, store: Store): Drawing {
       const near = dir === 1 ? y : y + nodeH;
       const mid = (anchor[1] + near) / 2;
       const element = (
-        <g key={n.row.id}>
+        <g key={n.row.id} data-row={`${name}.${dir === 1 ? 'below' : 'above'}.${n.row.id}`}>
           <path
             d={`M${anchor[0]},${anchor[1]} V${mid} H${cx} V${near}`}
             fill="none"
@@ -402,7 +402,7 @@ function stakeholders(store: Store): Drawing {
     const x = 40 + ((Number(r.interest) - 1) / 4) * (S - 80) + (k % 3) * 24;
     const y = 40 + ((5 - Number(r.power)) / 4) * (S - 80) + Math.floor(k / 3) * 24;
     return (
-      <g key={r.id}>
+      <g key={r.id} data-row={`stakeholders.items.${r.id}`}>
         <circle cx={x} cy={y} r={13} fill={C.brand} />
         <Txt
           x={x}
@@ -544,6 +544,7 @@ function fishbone(store: Store): Drawing {
 export const analysisTools: Tool[] = [
   {
     id: 'drzewo-problemow',
+    groups: { 'problemTree.below': ['parent'], 'problemTree.above': ['parent'] },
     name: 'Drzewo problemów',
     category: 'analiza',
     summary: 'Problem główny, jego przyczyny i skutki.',
@@ -554,6 +555,7 @@ export const analysisTools: Tool[] = [
   },
   {
     id: 'drzewo-celow',
+    groups: { 'goalTree.below': ['parent'], 'goalTree.above': ['parent'] },
     name: 'Drzewo celów',
     category: 'analiza',
     summary: 'Cel główny, środki do niego i efekty.',

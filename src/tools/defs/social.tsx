@@ -1,5 +1,6 @@
 import { C, empty, grid, table, Txt, type Card, type Cell } from '../draw';
 import { area, example, list, pairs, select, text } from '../fields';
+import { plain } from '../marks';
 import { MAX_ROWS } from '../schema';
 import type { Drawing, Row, Slice, Store, Tool } from '../types';
 import { fmt, newId, num, rows, slice, str } from '../values';
@@ -63,7 +64,8 @@ export const LIMITS: Record<
 const FOLD: Record<string, number> = { instagram: 125, linkedin: 140 };
 
 /** Liczy znaki Unicode (nie jednostki UTF-16), hashtagi i oznaczenia @. */
-export function textStats(value: string) {
+export function textStats(raw: string) {
+  const value = plain(raw);
   return {
     chars: [...value].length,
     hashtags: value.match(/(?:^|\s)#[\p{L}\p{N}_]+/gu)?.length ?? 0,
@@ -96,6 +98,74 @@ const HOOK_KIND_NAME: Record<string, string> = {
   caption: 'opis',
 };
 const THREE_C = pairs({ '': '—', yes: 'tak', no: 'nie' });
+
+/** Zestaw roboczy: zdarzenie na ekranie → efekt dźwiękowy. Jedno zdarzenie, jeden efekt. */
+const SFX_EVENTS: readonly (readonly [string, string, string])[] = [
+  ['title', 'Pojawia się napis', 'klik'],
+  ['graphic', 'Pojawia się grafika, emotka lub naklejka', 'pop'],
+  ['transition', 'Przejście lub przebitka', 'whoosh'],
+  ['prompt', 'Pokazujesz prompt', 'klawiatura'],
+  ['screenshot', 'Zrzut ekranu lub stopklatka', 'migawka'],
+  ['success', 'Coś wyszło', 'ding'],
+  ['amount', 'Pada kwota', 'kasa'],
+  ['twist', 'Historia skręca', 'zgrzyt płyty'],
+  ['riser', 'Dwie sekundy przed puentą', 'riser'],
+  ['punchline', 'Puenta', 'uderzenie'],
+  ['silence', 'Przed najważniejszym zdaniem', 'cisza 0,5 s'],
+];
+const SFX_EVENT = pairs(
+  Object.fromEntries(SFX_EVENTS.map(([key, event, effect]) => [key, `${event} → ${effect}`])),
+);
+const SFX_EVENT_NAME: Record<string, string> = Object.fromEntries(
+  SFX_EVENTS.map(([key, event]) => [key, event]),
+);
+const SFX_EFFECT_NAME: Record<string, string> = Object.fromEntries(
+  SFX_EVENTS.map(([key, , effect]) => [key, effect]),
+);
+/** Riser ma wypaść dokładnie 2 s przed puentą; tolerancja ±0,5 s. */
+const RISER_LEAD = 2;
+const RISER_TOLERANCE = 0.5;
+/** Cisza trwa pół sekundy. */
+const SILENCE_LENGTH = 0.5;
+
+const SFX_SOURCE = pairs({
+  instagram: 'Biblioteka Instagrama',
+  pixabay: 'Pixabay',
+  freesound: 'Freesound',
+  youtube: 'YouTube Audio Library',
+  own: 'Własne nagranie',
+  other: 'Inne',
+});
+const SFX_SOURCE_NAME: Record<string, string> = {
+  instagram: 'Biblioteka Instagrama',
+  pixabay: 'Pixabay',
+  freesound: 'Freesound',
+  youtube: 'YouTube Audio Library',
+  own: 'własne',
+  other: 'inne',
+};
+const SFX_LICENSE = pairs({
+  '': 'wybierz licencję',
+  cc0: 'CC0',
+  ccby: 'CC BY',
+  ccbync: 'CC BY-NC',
+  pixabay: 'Pixabay Content License',
+  instagram: 'Licencja Instagrama',
+  youtube: 'YouTube Audio Library',
+  own: 'Własne (prawa fundacji)',
+  other: 'Inna',
+});
+const SFX_LICENSE_NAME: Record<string, string> = {
+  '': 'brak',
+  cc0: 'CC0',
+  ccby: 'CC BY',
+  ccbync: 'CC BY-NC',
+  pixabay: 'Pixabay',
+  instagram: 'Instagram',
+  youtube: 'YouTube AL',
+  own: 'własne',
+  other: 'inna',
+};
 
 /** Własne schematy do uzupełnienia. Nie kopiuj ich dosłownie: dopasuj do tematu i odbiorców. */
 const HOOK_TEMPLATES: readonly (readonly [string, string])[] = [
@@ -180,6 +250,82 @@ const CHECKS = [
 ];
 
 export const socialSlices: Record<string, Slice> = {
+  sfxplan: {
+    title: 'Plan efektów dźwiękowych',
+    fields: [
+      text('title', 'Temat rolki'),
+      list(
+        'cues',
+        'Efekty',
+        'efekt',
+        [
+          {
+            type: 'number',
+            key: 'at',
+            label: 'Czas (s od początku)',
+            min: 0,
+            max: 600,
+            initial: 0,
+          },
+          { type: 'select', key: 'event', label: 'Zdarzenie na ekranie', options: SFX_EVENT },
+          { type: 'text', key: 'file', label: 'Nazwa pliku efektu', raw: true },
+          { type: 'text', key: 'note', label: 'Uwagi' },
+        ],
+        'Jedno zdarzenie, jeden efekt, w klatce, w której zdarzenie się zaczyna. Cisza nie wymaga pliku.',
+      ),
+    ],
+    example: {
+      title: 'Jak dołączyć do wolontariatu (przykład)',
+      cues: example('fx', [
+        { at: 0.5, event: 'title', file: 'klik-01.wav', note: '' },
+        { at: 4, event: 'transition', file: 'whoosh-01.wav', note: '' },
+        { at: 9, event: 'prompt', file: 'klawiatura-01.wav', note: '' },
+        { at: 14, event: 'success', file: 'ding-01.wav', note: '' },
+        { at: 21.5, event: 'silence', file: '', note: 'przed ostatnim zdaniem' },
+        { at: 22, event: 'riser', file: 'riser-01.wav', note: '' },
+        { at: 24, event: 'punchline', file: 'uderzenie-01.wav', note: '' },
+      ]),
+    },
+  },
+  sfxlicenses: {
+    title: 'Rejestr licencji efektów',
+    fields: [
+      list(
+        'files',
+        'Pliki efektów',
+        'plik',
+        [
+          { type: 'text', key: 'name', label: 'Nazwa pliku', raw: true },
+          { type: 'select', key: 'source', label: 'Źródło', options: SFX_SOURCE },
+          { type: 'select', key: 'license', label: 'Licencja', options: SFX_LICENSE },
+          { type: 'text', key: 'url', label: 'Adres strony pobrania' },
+          { type: 'text', key: 'date', label: 'Data pobrania (RRRR-MM-DD)' },
+          { type: 'text', key: 'credit', label: 'Tekst atrybucji (CC BY)', extra: true },
+        ],
+        'Licencję sprawdzaj przy każdym pliku osobno: na Freesound każdy plik ma własną.',
+      ),
+    ],
+    example: {
+      files: example(
+        'lic',
+        [
+          ['klik-01.wav', 'pixabay'],
+          ['whoosh-01.wav', 'pixabay'],
+          ['klawiatura-01.wav', 'freesound'],
+          ['ding-01.wav', 'pixabay'],
+          ['riser-01.wav', 'pixabay'],
+          ['uderzenie-01.wav', 'pixabay'],
+        ].map(([name, source]) => ({
+          name: name ?? '',
+          source: source ?? '',
+          license: source === 'freesound' ? 'cc0' : 'pixabay',
+          url: 'adres strony pobrania (przykład)',
+          date: '2027-04-06',
+          credit: '',
+        })),
+      ),
+    },
+  },
   postbrief: {
     title: 'Brief posta',
     fields: [
@@ -325,7 +471,7 @@ export const socialSlices: Record<string, Slice> = {
     title: 'Kalendarz treści',
     fields: [
       list('items', 'Wpisy', 'wpis', [
-        { type: 'text', key: 'date', label: 'Data (RRRR-MM-DD)' },
+        { type: 'text', key: 'date', label: 'Data (RRRR-MM-DD)', raw: true },
         { type: 'select', key: 'platform', label: 'Platforma', options: PLATFORM },
         { type: 'select', key: 'format', label: 'Format', options: FORMAT },
         { type: 'text', key: 'topic', label: 'Temat' },
@@ -426,7 +572,7 @@ function postBrief(store: Store): Drawing {
   const data = slice(store, 'postbrief');
   const platform = str(data.platform);
   const limit = LIMITS[platform];
-  const full = joinParts(str(data.hook), str(data.body), str(data.cta), str(data.tags));
+  const full = joinParts(...[data.hook, data.body, data.cta, data.tags].map((v) => plain(str(v))));
   const stats = textStats(full);
   const ratio = limit ? Math.min(1, stats.chars / limit.max) : 0;
   const lines = [
@@ -472,7 +618,7 @@ function postBrief(store: Store): Drawing {
 function hookTable(store: Store): Drawing {
   const data = slice(store, 'hookworkshop');
   const items = rows(data.items);
-  if (!items.length) return empty('Brak wersji hooka. Dodaj wersje w formularzu.');
+  if (!items.length) return empty('Brak wersji hooka. Użyj przycisku „Dodaj” pod schematem.');
   const score = (r: Row) => [r.clarity, r.context, r.curiosity].filter((v) => v === 'yes').length;
   const t = table(
     [110, 330, 60, 60, 80, 70],
@@ -508,7 +654,7 @@ const sceneSeconds = (store: Store) => rows(slice(store, 'reelscript').scenes);
 function reelScript(store: Store): Drawing {
   const data = slice(store, 'reelscript');
   const scenes = sceneSeconds(store);
-  if (!scenes.length) return empty('Brak scen. Dodaj sceny w formularzu.');
+  if (!scenes.length) return empty('Brak scen. Użyj przycisku „Dodaj” pod schematem.');
   const total = scenes.reduce((sum, r) => sum + num(r.sec), 0);
   let at = 0;
   const t = table(
@@ -586,7 +732,7 @@ const byDate = (a: Row, b: Row) => {
 
 function contentCalendar(store: Store): Drawing {
   const items = [...rows(slice(store, 'contentcal').items)].sort(byDate);
-  if (!items.length) return empty('Brak wpisów. Dodaj wpisy w formularzu.');
+  if (!items.length) return empty('Brak wpisów. Użyj przycisku „Dodaj” pod schematem.');
   const t = table(
     [90, 90, 80, 250, 120, 110],
     ['Data', 'Platforma', 'Format', 'Temat', 'Odpowiedzialna osoba', 'Status'],
@@ -619,8 +765,8 @@ function pubCheck(store: Store): Drawing {
       { text: CHECKS[i - 1]?.group === c.group ? '' : c.group, bold: true, fill: C.cool },
       c.label,
       data[c.key] === 'no'
-        ? { text: 'NIE', bold: true, color: C.danger }
-        : (YES_NO_STATE[str(data[c.key])] ?? ''),
+        ? { text: 'NIE', bold: true, color: C.danger, edit: `pubcheck.${c.key}` }
+        : { text: YES_NO_STATE[str(data[c.key])] ?? '', edit: `pubcheck.${c.key}` },
     ]),
     28,
   );
@@ -656,7 +802,7 @@ const pct = (value: number | null) =>
 
 function postStats(store: Store): Drawing {
   const items = rows(slice(store, 'poststats').items);
-  if (!items.length) return empty('Brak wyników. Dodaj posty w formularzu.');
+  if (!items.length) return empty('Brak wyników. Użyj przycisku „Dodaj” pod schematem.');
   const t = table(
     [190, 80, 70, 70, 70, 80, 80, 80],
     [
@@ -681,6 +827,110 @@ function postStats(store: Store): Drawing {
     ]),
   );
   return { width: t.width, height: t.bottom, content: t.nodes };
+}
+
+const sfxCues = (store: Store) =>
+  [...rows(slice(store, 'sfxplan').cues)].sort((a, b) => num(a.at) - num(b.at));
+const sfxFiles = (store: Store) => rows(slice(store, 'sfxlicenses').files);
+const sfxFile = (store: Store, name: string): Row | undefined =>
+  name ? sfxFiles(store).find((r) => str(r.name).trim() === name) : undefined;
+
+function sfxPlan(store: Store): Drawing {
+  const data = slice(store, 'sfxplan');
+  const cues = sfxCues(store);
+  if (!cues.length) return empty('Brak efektów. Użyj przycisku „Dodaj” pod schematem.');
+  const t = table(
+    [70, 250, 120, 150, 140],
+    ['Czas', 'Zdarzenie na ekranie', 'Efekt', 'Plik', 'Licencja'],
+    cues.map((r): Cell[] => {
+      const key = str(r.event);
+      const file = str(r.file).trim();
+      const entry = sfxFile(store, file);
+      const license = file
+        ? entry
+          ? {
+              text: SFX_LICENSE_NAME[str(entry.license)] ?? '',
+              fill: str(entry.license) ? undefined : C.dangerSoft,
+            }
+          : { text: 'brak wpisu', fill: C.dangerSoft }
+        : '—';
+      return [
+        { text: `${fmt(num(r.at))} s`, edit: `sfxplan.cues.${r.id}.at` },
+        SFX_EVENT_NAME[key] ?? '',
+        { text: SFX_EFFECT_NAME[key] ?? '', bold: true, fill: C.cool },
+        file || '—',
+        license,
+      ];
+    }),
+    30,
+  );
+  return {
+    width: t.width,
+    height: t.bottom,
+    content: (
+      <>
+        <Txt
+          x={0}
+          y={0}
+          width={t.width}
+          weight={600}
+          text={`${str(data.title) || 'Rolka'}: efekty dźwiękowe (${cues.length})`}
+        />
+        {t.nodes}
+      </>
+    ),
+  };
+}
+
+export function sfxChecks(store: Store): string[] {
+  const out: string[] = [];
+  const cues = sfxCues(store);
+  const punchlines = cues.filter((r) => r.event === 'punchline');
+  for (const riser of cues.filter((r) => r.event === 'riser')) {
+    const at = num(riser.at);
+    const hit = punchlines.some((p) => Math.abs(num(p.at) - at - RISER_LEAD) <= RISER_TOLERANCE);
+    if (!hit)
+      out.push(
+        `Riser w ${fmt(at)} s nie prowadzi do puenty: uderzenie powinno wypaść ${RISER_LEAD} s później.`,
+      );
+  }
+  if (punchlines.length > 1) out.push('Jest więcej niż jedna puenta.');
+  for (const silence of cues.filter((r) => r.event === 'silence')) {
+    const from = num(silence.at);
+    const clash = cues.find(
+      (r) => r !== silence && num(r.at) >= from && num(r.at) < from + SILENCE_LENGTH,
+    );
+    if (clash)
+      out.push(
+        `Cisza w ${fmt(from)} s ma trwać ${fmt(SILENCE_LENGTH)} s, a w tym czasie gra efekt: ${SFX_EFFECT_NAME[str(clash.event)] ?? ''}.`,
+      );
+  }
+  const withSound = cues.filter((r) => r.event !== 'silence');
+  const noFile = withSound.filter((r) => !str(r.file).trim()).length;
+  if (noFile) out.push(`Efekty bez nazwy pliku: ${noFile}.`);
+  for (const name of new Set(withSound.map((r) => str(r.file).trim()).filter(Boolean))) {
+    if (!sfxFile(store, name)) out.push(`Plik „${name}” nie ma wpisu w rejestrze licencji.`);
+  }
+  for (const r of sfxFiles(store)) {
+    const name = str(r.name).trim();
+    if (!name) continue;
+    const license = str(r.license);
+    if (!license) out.push(`Plik „${name}”: nie wybrano licencji.`);
+    if (license === 'ccby' && !str(r.credit).trim())
+      out.push(`Plik „${name}” (CC BY): brak tekstu atrybucji do opisu rolki.`);
+    if (license === 'ccbync')
+      out.push(
+        `Plik „${name}” (CC BY-NC): licencja zabrania zarabiania na materiale. Wybierz CC0 lub CC BY.`,
+      );
+    if (str(r.source) === 'youtube')
+      out.push(
+        `Plik „${name}”: licencja YouTube Audio Library dotyczy YouTube, a zgodność z Instagramem nie jest potwierdzona.`,
+      );
+    if (!str(r.url).trim()) out.push(`Plik „${name}”: brak adresu strony pobrania.`);
+    if (!isDate(str(r.date).trim()))
+      out.push(`Plik „${name}”: wpisz datę pobrania w formacie RRRR-MM-DD.`);
+  }
+  return out;
 }
 
 export const socialTools: Tool[] = [
@@ -863,6 +1113,29 @@ export const socialTools: Tool[] = [
         ],
       },
       {
+        title: 'Dźwięk',
+        items: [
+          'Efekty dźwiękowe dobierz pod zdarzenia na ekranie (napis, grafika, przejście, puenta). Gotowy zestaw i rejestr licencji znajdziesz w narzędziu „Plan efektów dźwiękowych i licencje”.',
+        ],
+      },
+      {
+        title: 'Kolory w kadrze',
+        items: [
+          'Kolory budują i kontrolują nastrój oraz prowadzą wzrok widza. Chodzi o to, żeby kadr działał, a nie tylko wyglądał „cinematic”.',
+          'Koło barw: podstawowe (czerwony, żółty, niebieski) nie powstają z mieszania innych barw; pochodne (np. zielony, pomarańczowy, fioletowy) to połączenie dwóch podstawowych; trzeciorzędne leżą pomiędzy podstawowymi a pochodnymi.',
+          '1. Komplementarny: kolory leżące naprzeciwko siebie. Daje przyjemny kontrast i oddziela postać od tła; często stosowany w reklamach.',
+          '2. Analogiczny: kolory sąsiadujące na kole. Kadr jest spójny, bez ostrych akcentów; sprawdza się w krajobrazach, naturze, wnętrzach i architekturze.',
+          '3. Monochromatyczny: jedna barwa w różnych odcieniach i nasyceniu. Najprostszy i najbardziej spójny; dobry do pokazywania tekstur (farby, materiały) przy odpowiedniej grze światłem.',
+          '4. Triadyczny: bardzo żywy, dodaje energii; używany np. w teledyskach i przy ukazywaniu życia ulicznego.',
+          '5. Tetradyczny: najbardziej rozbudowany schemat; widoczny w życiu ulicznym, na festiwalach i we wnętrzach z dużą liczbą kolorowych dodatków.',
+          '6. Kontrastowy: nie jest regułą klasycznego koła barw, lecz przykładem kontrastu: jeden kolor dominuje (np. niebieski), a drugi jest akcentem (np. czerwony).',
+          'W plenerze nie zbudujesz scenografii od zera, więc działaj na tym, co zastaniesz. Trzy proste zabiegi:',
+          'Oddzielenie postaci od tła: szukaj elementów tła, na których postać „nie ginie”, a kolor skóry jest uzupełniony komplementarnie.',
+          'Akcenty kolorystyczne: na wyjazdy zabieraj ubrania o charakterystycznych kolorach, które uzupełnią tło komplementarnie albo dadzą kontrast na każdym tle.',
+          'Ustawienie względem światła: bez odpowiedniego światła każdy kolor będzie płaski, więc ustaw się względem słońca tak, by dodać kadrowi trójwymiarowości. Przykład w rolce autora tablicy: https://www.instagram.com/p/DZe9UjGMspC/',
+        ],
+      },
+      {
         title: 'Układ rolki',
         items: [
           'Hook obiecuje, treść dostarcza, payoff spełnia obietnicę, a wezwanie do działania mówi, co zrobić dalej.',
@@ -942,6 +1215,7 @@ export const socialTools: Tool[] = [
   },
   {
     id: 'kalendarz-tresci',
+    sorted: ['contentcal.items'],
     name: 'Kalendarz treści',
     category: 'komunikacja',
     summary: 'Plan publikacji z platformą, formatem, osobą odpowiedzialną i statusem akceptacji.',
@@ -1040,5 +1314,61 @@ export const socialTools: Tool[] = [
       if (noReach) out.push(`Wpisy bez zasięgu (nie da się policzyć wskaźników): ${noReach}.`);
       return out;
     },
+  },
+
+  {
+    id: 'plan-dzwieku',
+    sorted: ['sfxplan.cues'],
+    name: 'Plan efektów dźwiękowych i licencje',
+    category: 'komunikacja',
+    summary: 'Efekty pod zdarzenia na ekranie rolki i rejestr licencji każdego pliku.',
+    howTo:
+      'Wpisz moment, w którym zdarzenie zaczyna się na ekranie, i wybierz zdarzenie. Efekt dobierze się sam. Każdy użyty plik wpisz do rejestru licencji.',
+    slices: ['sfxplan', 'sfxlicenses'],
+    draw: sfxPlan,
+    check: sfxChecks,
+    guide: [
+      {
+        title: 'Zestaw efektów',
+        items: SFX_EVENTS.map(([, event, effect]) => `${event}: ${effect}.`),
+      },
+      {
+        title: 'Zasady miksu',
+        items: [
+          'Jedno zdarzenie, jeden efekt, w klatce, w której zdarzenie się zaczyna.',
+          'Efekty podkreślają hook, dowód i puentę. Nie każde zdarzenie wymaga efektu, a zbyt gęste efekty zagłuszają mowę (rekomendacja, nie wymóg platformy).',
+          'Riser zaczyna się 2 s przed puentą i narasta do uderzenia w pierwszej klatce puenty.',
+          'Cisza przed najważniejszym zdaniem trwa 0,5 s: muzyka i efekty milkną. Zaplanuj ją w montażu razem z riserem.',
+          'W edytorze Instagrama każdy rodzaj dźwięku (kamera, muzyka, efekty) ma osobny suwak głośności (pomoc Instagrama). Efekty mają być słyszalne pod muzyką i nie przykrywać mowy.',
+          'Efekty dodasz w edytorze rolek (opcja efektów dźwiękowych) albo w programie do montażu na osobnej ścieżce. Lista efektów w aplikacji zależy od wersji i kraju, więc sprawdź ją przed montażem.',
+        ],
+      },
+      {
+        title: 'Źródła i licencje',
+        items: [
+          'Biblioteka Instagrama: audio licencjonowane, obejmuje m.in. efekty dźwiękowe; wymaga oznaczenia autora i nazwy ścieżki (zasady Instagrama). Sprawdź, czy konto fundacji ma dostęp do biblioteki.',
+          'Pixabay: efekty wolno wykorzystywać komercyjnie i niekomercyjnie, także w mediach społecznościowych, bez podawania autora. Prawa do znaków towarowych i wizerunku nadal obowiązują (FAQ Pixabay).',
+          'Freesound: licencja zależy od pliku. CC0: bez podawania autora. CC BY: trzeba podać autora. CC BY-NC: nie wolno zarabiać na materiale, więc dla fundacji lepiej unikać (FAQ Freesound).',
+          'YouTube Audio Library (zakładka efektów): uznawana przez YouTube za bezpieczną dla praw autorskich; licencja dotyczy YouTube, a zgodność z Instagramem nie wynika ze źródła. Traktuj jako bibliotekę dodatkową.',
+          'Przy CC BY umieść tekst atrybucji w opisie rolki. Jeśli edytujesz plik na licencji CC, zaznacz zmianę w atrybucji.',
+        ],
+      },
+    ],
+    csv: (store) => [
+      ['Czas (s)', 'Zdarzenie', 'Efekt', 'Plik', 'Źródło', 'Licencja', 'Atrybucja', 'Uwagi'],
+      ...sfxCues(store).map((r) => {
+        const entry = sfxFile(store, str(r.file).trim());
+        return [
+          num(r.at),
+          SFX_EVENT_NAME[str(r.event)] ?? '',
+          SFX_EFFECT_NAME[str(r.event)] ?? '',
+          str(r.file),
+          entry ? (SFX_SOURCE_NAME[str(entry.source)] ?? '') : '',
+          entry ? (SFX_LICENSE_NAME[str(entry.license)] ?? '') : '',
+          entry ? str(entry.credit) : '',
+          str(r.note),
+        ];
+      }),
+    ],
   },
 ];

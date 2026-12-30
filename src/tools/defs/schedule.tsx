@@ -132,7 +132,13 @@ function network(store: Store): Drawing {
             .slice(0, 2)
             .join('\n');
           return (
-            <g key={t.row.id} data-drag={t.row.id} data-x={p.x} data-y={p.y}>
+            <g
+              key={t.row.id}
+              data-row={`cpm.tasks.${t.row.id}`}
+              data-drag={t.row.id}
+              data-x={p.x}
+              data-y={p.y}
+            >
               <Box
                 x={p.x}
                 y={p.y}
@@ -264,7 +270,7 @@ function gantt(store: Store): Drawing {
           const y = HEAD_H + i * ROW;
           const x = LABEL + t.es * col;
           return (
-            <g key={t.row.id}>
+            <g key={t.row.id} data-row={`cpm.tasks.${t.row.id}`}>
               <line x1={0} y1={y} x2={width} y2={y} stroke={C.line} />
               <Txt
                 x={8}
@@ -431,6 +437,7 @@ function pert(store: Store): Drawing {
 export const scheduleTools: Tool[] = [
   {
     id: 'diagram-projektowy',
+    sorted: ['cpm.tasks'],
     name: 'Edytor diagramu projektowego (CPM)',
     category: 'projekt',
     summary: 'Diagram sieciowy zadań: zależności, ścieżka krytyczna, zapasy czasu.',
@@ -456,6 +463,7 @@ export const scheduleTools: Tool[] = [
   },
   {
     id: 'harmonogram-gantta',
+    sorted: ['cpm.tasks'],
     name: 'Harmonogram Gantta z CPM',
     category: 'projekt',
     summary: 'Oś czasu wyliczana z tych samych zadań co diagram CPM, z tabelą ES/EF/LS/LF.',

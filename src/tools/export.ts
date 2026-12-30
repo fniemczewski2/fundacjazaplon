@@ -43,8 +43,9 @@ async function serialize(svg: SVGSVGElement) {
   copy.setAttribute('width', String(width));
   copy.setAttribute('height', String(height));
   for (const name of ['class', 'style']) copy.removeAttribute(name);
-  for (const node of copy.querySelectorAll('[data-drag]')) {
-    for (const name of ['data-drag', 'data-x', 'data-y', 'style']) node.removeAttribute(name);
+  for (const node of copy.querySelectorAll('*')) {
+    for (const name of node.getAttributeNames())
+      if (name.startsWith('data-')) node.removeAttribute(name);
   }
   const style = document.createElementNS('http://www.w3.org/2000/svg', 'style');
   style.textContent = await embeddedFonts();

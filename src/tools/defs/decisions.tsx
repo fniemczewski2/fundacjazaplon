@@ -1,5 +1,6 @@
 import { Arrow, Box, C, empty, grid, table, Txt, textHeight, type Card, type Cell } from '../draw';
 import { area, example, list, text } from '../fields';
+import { cut } from '../marks';
 import type { Drawing, Row, Slice, Store, Tool } from '../types';
 import { fmt, lines, num, pln, rows, slice, str } from '../values';
 
@@ -243,7 +244,7 @@ function decisionTree(store: Store): Drawing {
         {blocks.map((b) => {
           const chosen = b.option.id === winner;
           return (
-            <g key={b.option.id}>
+            <g key={b.option.id} data-row={`decision.options.${b.option.id}`}>
               <path
                 d={`M28,${rootY} H60 V${b.cy} H300`}
                 fill="none"
@@ -255,7 +256,7 @@ function decisionTree(store: Store): Drawing {
                 y={b.cy - 22}
                 text={
                   textHeight(str(b.option.name), 210, 13, 600) > 20
-                    ? `${str(b.option.name).slice(0, 26)}…`
+                    ? `${cut(str(b.option.name), 26)}…`
                     : str(b.option.name)
                 }
                 weight={600}
@@ -280,7 +281,7 @@ function decisionTree(store: Store): Drawing {
               {b.own.map((o, i) => {
                 const oy = b.y + i * ROW + ROW / 2;
                 return (
-                  <g key={o.id}>
+                  <g key={o.id} data-row={`decision.outcomes.${o.id}`}>
                     <path
                       d={`M328,${b.cy} H360 V${oy} H${LEAF_X}`}
                       fill="none"
@@ -289,7 +290,7 @@ function decisionTree(store: Store): Drawing {
                     />
                     <Txt x={372} y={oy - 19} text={`${fmt(num(o.pct))}%`} size={12} weight={600} />
                     <Box x={LEAF_X} y={oy - 22} w={340} h={44} />
-                    <Txt x={LEAF_X + 10} y={oy - 20} text={str(o.name).slice(0, 44)} size={12.5} />
+                    <Txt x={LEAF_X + 10} y={oy - 20} text={cut(str(o.name), 44)} size={12.5} />
                     <Txt x={LEAF_X + 10} y={oy - 1} text={pln(num(o.value))} weight={700} />
                   </g>
                 );
@@ -339,6 +340,7 @@ export const decisionTools: Tool[] = [
   },
   {
     id: 'drzewo-decyzyjne',
+    groups: { 'decision.outcomes': ['option'] },
     name: 'Drzewo decyzyjne (EMV)',
     category: 'analiza',
     summary: 'Porównanie wariantów według wartości oczekiwanej.',

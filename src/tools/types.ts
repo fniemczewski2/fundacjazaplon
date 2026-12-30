@@ -9,7 +9,8 @@ export type Value = string | number | string[] | Cells | Row[];
 export type SliceData = Record<string, Value>;
 export type Store = Record<string, SliceData>;
 
-type Base = { key: string; label: string; hint?: string };
+/** `raw`: tekst używany w obliczeniach (kod, data, nazwa pliku); edycja w okienku, nie w miejscu. */
+type Base = { key: string; label: string; hint?: string; raw?: boolean };
 
 /** `extra`: kolumna pokazywana w wierszu dopiero po rozwinięciu „Dodatkowe pola”. */
 type ColumnBase = Base & { extra?: boolean };
@@ -67,6 +68,10 @@ export type Tool = {
   }[];
   /** Węzły z atrybutem `data-drag` można przeciągać (zapis do `slice.field[].x/y`). */
   drag?: { slice: string; field: string };
+  /** Listy (`zbiór.pole`), w których wiersze są zebrane według wartości tych kolumn. */
+  groups?: Record<string, string[]>;
+  /** Listy układane automatycznie (np. według daty): ręczna kolejność nie zmienia schematu. */
+  sorted?: string[];
   /** Dane do arkusza: pierwszy wiersz to nagłówki. */
   /** Pola `extra` w wierszach rozwinięte od razu. */
   expandExtra?: boolean;

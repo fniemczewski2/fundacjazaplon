@@ -1,5 +1,9 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
+import { blankLabel, fillBlanks, firstRow, marksIn, pathsIn, plain, rowPath } from './marks';
 import type { Drawing } from './types';
+
+/** `true` na ekranie edycji. Eksport renderuje ten sam rysunek bez elementów pomocniczych. */
+export const EditMode = createContext(false);
 
 /** Stała jasna paleta marki: eksport wygląda tak samo niezależnie od motywu strony. */
 export const C = {
@@ -28,7 +32,8 @@ export const BODY = "'Work Sans', system-ui, sans-serif";
 
 let context: CanvasRenderingContext2D | null | undefined;
 
-export function textWidth(text: string, size: number, weight = 400, family = BODY): number {
+export function textWidth(value: string, size: number, weight = 400, family = BODY): number {
+  const text = plain(value);
   if (context === undefined) {
     context =
       typeof document === 'undefined' ? null : document.createElement('canvas').getContext('2d');
@@ -38,8 +43,12 @@ export function textWidth(text: string, size: number, weight = 400, family = BOD
   return context.measureText(text).width;
 }
 
-/** Łamie tekst na linie mieszczące się w `width`; za długie słowa dzieli na części. */
-export function wrap(text: string, width: number, size: number, weight = 400): string[] {
+/**
+ * Łamie tekst na linie mieszczące się w `width`; za długie słowa dzieli na części.
+ * Znaczniki pól trafiają na początek pierwszej linii.
+ */
+export function wrap(value: string, width: number, size: number, weight = 400): string[] {
+  const text = plain(value);
   const out: string[] = [];
   for (const paragraph of text.split('\n')) {
     let line = '';
@@ -60,6 +69,7 @@ export function wrap(text: string, width: number, size: number, weight = 400): s
     }
     out.push(line);
   }
+  out[0] = marksIn(value) + (out[0] ?? '');
   return out;
 }
 
@@ -79,6 +89,13 @@ type TextProps = {
   head?: boolean;
 };
 
+function shorten(text: string, width: number | undefined, size: number): string {
+  if (!width || textWidth(text, size) <= width) return text;
+  let end = text.length - 1;
+  while (end > 3 && textWidth(`${text.slice(0, end)}…`, size) > width) end--;
+  return `${text.slice(0, end).trimEnd()}…`;
+}
+
 /** Tekst z zawijaniem. `y` to górna krawędź pierwszej linii. */
 export function Txt({
   x,
@@ -91,9 +108,16 @@ export function Txt({
   anchor = 'start',
   head = false,
 }: Readonly<TextProps>) {
-  const parts = width ? wrap(text, width, size, weight) : [text];
+  const editing = useContext(EditMode);
+  const paths = pathsIn(text);
+  const hint = editing ? blankLabel(text) : undefined;
+  const blank = hint !== undefined && !plain(text).replace(/^[•\s]+/, '');
+  const shown = blank ? shorten(`+ ${hint}`, width, size) : hint ? fillBlanks(text) : text;
+  const parts = width && !blank ? wrap(shown, width, size, weight) : shown.split('\n');
   return (
     <text
+      data-edit={paths.join(' ') || undefined}
+      data-blank={blank || undefined}
       fontFamily={head ? HEAD : BODY}
       fontSize={size}
       fontWeight={weight}
@@ -102,7 +126,7 @@ export function Txt({
     >
       {parts.map((part, i) => (
         <tspan key={i} x={x} y={y + size + i * lineHeight(size)}>
-          {part}
+          {plain(part)}
         </tspan>
       ))}
     </text>
@@ -183,7 +207,36 @@ export type Card = {
   fill?: string;
   /** Pasek postępu 0–1. */
   bar?: number;
+  /** Grupa, do której można przeciągnąć albo dodać wiersz: `zbiór.pole?kolumna=wartość`. */
+  group?: string;
 };
+
+/** Przycisk „+” dodający wiersz od razu w tej grupie. Nie trafia do eksportu. */
+function AddHere({ group, x, y }: Readonly<{ group: string; x: number; y: number }>) {
+  if (!useContext(EditMode)) return null;
+  return (
+    <g data-add={group}>
+      <circle cx={x} cy={y} r={13} fill={C.white} stroke={C.brand} strokeWidth={1.5} />
+      <path d={`M${x - 5},${y} h10 M${x},${y - 5} v10`} stroke={C.brand} strokeWidth={2} />
+    </g>
+  );
+}
+
+/** Obszar upuszczania przeciąganych kart. Nie trafia do eksportu. */
+export function DropZone(props: Readonly<{ group: string; x: number; w: number; h: number }>) {
+  if (!useContext(EditMode)) return null;
+  return (
+    <rect
+      data-group={props.group}
+      x={props.x}
+      y={0}
+      width={props.w}
+      height={props.h}
+      fill={C.white}
+      fillOpacity={0}
+    />
+  );
+}
 
 const PAD = 14;
 
@@ -210,13 +263,18 @@ export function CardBox({
     (acc, item) => [...acc, (acc.at(-1) ?? 0) + textHeight(item, inner, 13) + 4],
     [0],
   );
+  const rowPaths = new Set(pathsIn([card.title, ...items].join('\n')).map(rowPath));
   const bodyTop = y + PAD + textHeight(card.title, inner, 15, 600) + 6;
   const bodyEnd = bodyTop + (offsets.at(-1) ?? 0);
   const body = items.map((item, i) => (
     <Txt key={i} x={x + PAD} y={bodyTop + (offsets[i] ?? 0)} text={item} width={inner} />
   ));
   return (
-    <g>
+    <g
+      data-card=""
+      data-row={rowPaths.size === 1 ? [...rowPaths][0] : undefined}
+      data-group={card.group}
+    >
       <Box x={x} y={y} w={w} h={height} fill={card.fill ?? C.raised} />
       <rect x={x + PAD} y={y} width={36} height={4} rx={2} fill={card.accent ?? C.ember} />
       <Txt
@@ -246,6 +304,7 @@ export function CardBox({
           )}
         </g>
       )}
+      {card.group && <AddHere group={card.group} x={x + w - 22} y={y + 22} />}
     </g>
   );
 }
@@ -266,7 +325,9 @@ export function grid(cards: Card[], columns: number, width: number, gap = 14, to
   return { nodes, bottom: cards.length ? y - gap : top };
 }
 
-export type Cell = string | { text: string; fill?: string; bold?: boolean; color?: string };
+/** `edit`: ścieżka pola wyboru albo liczby, której komórka nie pokazuje jako tekstu użytkownika. */
+export type Cell =
+  string | { text: string; fill?: string; bold?: boolean; color?: string; edit?: string };
 
 /** Tabela z automatyczną wysokością wierszy. Szerokości kolumn w pikselach. */
 export function table(widths: number[], head: string[], body: Cell[][], top = 0) {
@@ -277,7 +338,11 @@ export function table(widths: number[], head: string[], body: Cell[][], top = 0)
     head.map((t): Cell => ({ text: t, fill: C.brand, bold: true, color: C.white })),
     ...body,
   ].forEach((row, i) => {
-    const items = row.map((c) => (typeof c === 'string' ? { text: c } : c));
+    const items = row.map((c): Exclude<Cell, string> => (typeof c === 'string' ? { text: c } : c));
+    const owner = i
+      ? (firstRow(items.map((c) => c.text)) ??
+        items.map((c) => rowPath(c.edit ?? '')).find(Boolean))
+      : undefined;
     const h = Math.max(
       30,
       ...items.map(
@@ -289,7 +354,14 @@ export function table(widths: number[], head: string[], body: Cell[][], top = 0)
     items.forEach((c, j) => {
       const w = widths[j] ?? 100;
       nodes.push(
-        <g key={`${i}-${j}`}>
+        <g
+          key={`${i}-${j}`}
+          data-cell=""
+          data-row={owner}
+          data-field={c.edit}
+          data-head={i ? plain(head[j] ?? '') : undefined}
+          data-column={i ? pathsIn(head[j] ?? '')[0] : undefined}
+        >
           <Box x={x} y={y} w={w} h={h} r={0} fill={c.fill ?? (i % 2 ? C.raised : C.surface)} />
           <Txt
             x={x + pad}
@@ -309,7 +381,7 @@ export function table(widths: number[], head: string[], body: Cell[][], top = 0)
   return { nodes, bottom: y, width: widths.reduce((a, b) => a + b, 0) };
 }
 
-export function empty(message = 'Brak danych. Uzupełnij formularz pod podglądem.'): Drawing {
+export function empty(message = 'Brak danych. Użyj przycisku „Dodaj” pod schematem.'): Drawing {
   return {
     width: 640,
     height: 80,

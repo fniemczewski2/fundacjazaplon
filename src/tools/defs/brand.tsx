@@ -1,5 +1,6 @@
 import { Box, C, table, Txt, type Cell } from '../draw';
 import { area, number, pairs, select, text } from '../fields';
+import { cut } from '../marks';
 import type { Drawing, Slice, Store, Tool } from '../types';
 import { num, slice, str } from '../values';
 
@@ -157,7 +158,7 @@ function wheel(store: Store): Drawing {
           const [lx, ly] = polar(OUTER + 16, from + STEP / 2);
           const anchor = Math.abs(lx - CX) < 40 ? 'middle' : lx > CX ? 'start' : 'end';
           return (
-            <g key={x.id}>
+            <g key={x.id} data-field={`archetypes.${x.id}`}>
               <path d={sector(INNER, OUTER, from, to)} fill={GROUPS[Math.floor(i / 3)]?.fill} />
               {score > 0 && (
                 <path
@@ -188,7 +189,7 @@ function wheel(store: Store): Drawing {
         <Txt
           x={CX}
           y={CY - 18}
-          text={(str(data.brand) || 'Marka').slice(0, 36)}
+          text={cut(str(data.brand) || 'Marka', 36)}
           width={INNER * 2 - 20}
           anchor="middle"
           weight={700}

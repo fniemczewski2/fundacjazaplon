@@ -10,9 +10,10 @@ import {
   Txt,
   type Card,
   type Cell,
+  DropZone,
 } from '../draw';
 import { area, example, list, number, pairs, select, text } from '../fields';
-import type { Drawing, Field, Slice, Store, Tool } from '../types';
+import type { Drawing, Field, Option, Slice, Store, Tool } from '../types';
 import { cells, fmt, lines, num, rows, slice, str } from '../values';
 
 const MOSCOW = pairs({
@@ -348,9 +349,14 @@ export const organizationSlices: Record<string, Slice> = {
   },
 };
 
+/** Cała kolumna tablicy przyjmuje upuszczane karty, także gdy jest pusta. */
+const zones = (columns: Option[], group: string, w: number, h: number) =>
+  columns.map((c, i) => (
+    <DropZone key={`zone-${c.value}`} group={group + c.value} x={i * (w + 12)} w={w} h={h} />
+  ));
+
 function moscow(store: Store): Drawing {
   const items = rows(slice(store, 'moscow').items);
-  if (!items.length) return empty();
   const fills = [C.dangerSoft, C.warm, C.successSoft, C.cool];
   const W = 250;
   let height = 0;
@@ -362,6 +368,7 @@ function moscow(store: Store): Drawing {
       body: [`Nakład: ${fmt(effort)} pkt`],
       fill: fills[col],
       accent: C.brand,
+      group: `moscow.items?priority=${priority.value}`,
     };
     const cards = [
       header,
@@ -379,7 +386,11 @@ function moscow(store: Store): Drawing {
     height = Math.max(height, y);
     return <g key={priority.value}>{column}</g>;
   });
-  return { width: 4 * W + 36, height, content: nodes };
+  return {
+    width: 4 * W + 36,
+    height,
+    content: [...zones(MOSCOW, 'moscow.items?priority=', W, height), ...nodes],
+  };
 }
 
 function canvas(store: Store): Drawing {
@@ -480,6 +491,7 @@ function kanban(store: Store): Drawing {
         body: [max ? `${own.length} / limit ${max}` : `${own.length}`],
         fill: over ? C.dangerSoft : C.cool,
         accent: over ? C.danger : C.brand,
+        group: `kanban.cards?column=${column.value}`,
       },
       ...own.map((r): Card => ({
         title: str(r.name),
@@ -494,7 +506,11 @@ function kanban(store: Store): Drawing {
     height = Math.max(height, y);
     return <g key={column.value}>{out}</g>;
   });
-  return { width: 4 * W + 36, height, content: nodes };
+  return {
+    width: 4 * W + 36,
+    height,
+    content: [...zones(COLUMNS, 'kanban.cards?column=', W, height), ...nodes],
+  };
 }
 
 function skillGaps(store: Store) {
@@ -690,6 +706,7 @@ function toc(store: Store): Drawing {
 export const organizationTools: Tool[] = [
   {
     id: 'moscow',
+    groups: { 'moscow.items': ['priority'] },
     name: 'MoSCoW',
     category: 'projekt',
     summary: 'Priorytety zakresu: Must, Should, Could, Won’t.',
@@ -729,11 +746,12 @@ export const organizationTools: Tool[] = [
   },
   {
     id: 'kanban',
+    groups: { 'kanban.cards': ['column'] },
     name: 'Tablica Kanban z limitem WIP',
     category: 'projekt',
     summary: 'Przepływ pracy z limitami zadań w toku.',
     howTo:
-      'Zmieniaj kolumnę karty w formularzu. Przekroczony limit WIP jest oznaczony na czerwono.',
+      'Przeciągnij kartę uchwytem do innej kolumny albo zmień kolumnę w okienku karty. Przekroczony limit WIP jest oznaczony na czerwono.',
     slices: ['kanban'],
     draw: kanban,
     check: (store) => {
@@ -772,6 +790,7 @@ export const organizationTools: Tool[] = [
   },
   {
     id: 'okr',
+    groups: { 'okr.results': ['objective'] },
     name: 'OKR',
     category: 'projekt',
     summary: 'Cele i mierzalne kluczowe rezultaty z postępem.',

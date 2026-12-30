@@ -33,15 +33,19 @@ npm run dev
 
 ### Wydanie (`scripts/release.mjs`)
 
-Kolejno: Prettier (tylko zmienione pliki), lint, typecheck, testy, build; potem podniesienie wersji w `package.json` i `package-lock.json`, podsumowanie, pytanie o potwierdzenie, commit i push.
+Prettier (zmienione pliki), lint, typecheck, testy, build; po sukcesie commit i push.
 
-| Opcja                 | Działanie                                                                  |
-| --------------------- | -------------------------------------------------------------------------- |
-| (brak)                | wersja patch (x.y.**Z**)                                                   |
-| `--minor` / `--major` | podniesienie wersji minor / major                                          |
-| `--yes`               | bez pytania o potwierdzenie                                                |
-| `--dry-run`           | tylko sprawdzenia i podgląd, bez zapisu, commita i pushu                   |
-| `--only=lint,test`    | tylko wybrane sprawdzenia (`format`, `lint`, `typecheck`, `test`, `build`) |
+| Flaga               | Działanie                                                   |
+| ------------------- | ----------------------------------------------------------- |
+| `-patch` (domyślna) | 1.2.3 -> 1.2.4                                              |
+| `-minor`            | 1.2.3 -> 1.3.0                                              |
+| `-major`            | 1.2.3 -> 2.0.0                                              |
+| `-notest`           | pomija vitest; potwierdzenie domyślnie „nie”                |
+| `-yes`              | commit i push bez pytania; po nieudanej kontroli i tak pyta |
+| `-dry-run`          | same kontrole, bez zmian w plikach, commita i push          |
+| `-tylko=lint,test`  | wybrane kontrole do diagnozy; wydania nie wykonuje          |
+
+Flagi podaje się z jednym myślnikiem, bez `--`, np. `npm run release -minor`. Kontrole zielone oznaczają powodzenie, czerwone błąd. Enter przy pytaniu o commit zatwierdza, gdy żadna kontrola nie została pominięta. Po nieudanej kontroli można mimo to zatwierdzić wydanie (domyślnie „nie”). Testy pokazują postęp w jednej linii, a nieudane są wypisane w podsumowaniu. Odmowa i Ctrl+C przywracają poprzednią wersję.
 
 Nowe pliki w `supabase/migrations/` są wypisywane w podsumowaniu: uruchom je w Supabase przed wdrożeniem kodu.
 

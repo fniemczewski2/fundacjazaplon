@@ -515,6 +515,89 @@ html.dark {
     color: var(--color-danger);
   }
 
+  /* --- Edytor schematów (Narzędzia) ------------------------------------- */
+  /* Schemat ma stały jasny motyw, dlatego kolory podświetleń są stałe. */
+
+  .tool-canvas [data-edit] {
+    cursor: text;
+  }
+  .tool-canvas
+    :is([data-field], [data-cell][data-row], [data-card][data-row], [data-row], [data-add]) {
+    cursor: pointer;
+  }
+  .tool-canvas [data-blank] {
+    fill-opacity: 0.72;
+  }
+  .tool-canvas [data-cell]:is([data-row], [data-field]):hover > rect {
+    stroke: #a34708;
+    stroke-width: 2;
+  }
+  .tool-canvas :not([data-cell]) > [data-edit]:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .tool-canvas [role='button']:focus-visible {
+    outline: 3px solid #a34708;
+    outline-offset: 0;
+  }
+
+  .tool-handle {
+    @apply absolute z-10 inline-flex size-8 cursor-grab items-center justify-center rounded-lg border;
+    background: #ffffff;
+    border-color: #767c85;
+    color: #194770;
+    touch-action: none;
+  }
+  .tool-handle:hover {
+    background: #edf4fc;
+  }
+  .tool-handle:active {
+    cursor: grabbing;
+  }
+  @media (pointer: coarse) {
+    /* Pole dotyku 44 px bez powiększania samego przycisku (WCAG 2.5.8). */
+    .tool-handle::after {
+      content: '';
+      position: absolute;
+      inset: -7px;
+    }
+  }
+
+  .tool-drop {
+    @apply pointer-events-none absolute z-10 rounded-lg;
+    outline: 3px solid #a34708;
+  }
+  .tool-drop-top,
+  .tool-drop-bottom {
+    outline: none;
+    border-radius: 0;
+  }
+  .tool-drop-top {
+    border-top: 4px solid #a34708;
+  }
+  .tool-drop-bottom {
+    border-bottom: 4px solid #a34708;
+  }
+
+  .tool-popover {
+    position: fixed;
+    inset: auto 0 0;
+    max-height: 70dvh;
+    border-end-start-radius: 0;
+    border-end-end-radius: 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  @media (min-width: 40rem) {
+    .tool-popover {
+      position: absolute;
+      inset: var(--pop-top) auto auto var(--pop-left);
+      width: 22.5rem;
+      max-height: 32rem;
+      border-radius: var(--radius-2xl);
+      padding-bottom: 0;
+    }
+  }
+
   /* --- Treść z Markdown (react-markdown) -------------------------------- */
   /* Projekt nie ma @tailwindcss/typography, a klasa `prose` była używana
      w kilku widokach i nie robiła nic. Poniżej minimalny odpowiednik,

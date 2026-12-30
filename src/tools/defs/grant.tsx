@@ -1,5 +1,6 @@
 import { C, empty, table, Txt, textHeight, type Cell } from '../draw';
 import { area, example, list, number, pairs, select, text } from '../fields';
+import { plain } from '../marks';
 import type { Drawing, Slice, Store, Tool } from '../types';
 import { fmt, num, pln, rows, slice, str } from '../values';
 
@@ -232,7 +233,7 @@ export const grantSlices: Record<string, Slice> = {
   },
 };
 
-const STATE: Record<string, Cell> = {
+const STATE: Record<string, Exclude<Cell, string>> = {
   yes: { text: 'tak', color: C.success, bold: true },
   part: { text: 'częściowo', color: C.emberInk, bold: true },
   no: { text: 'nie', color: C.danger, bold: true },
@@ -247,7 +248,7 @@ export function daysBetween(from: string, to: string): number | null {
   return Number.isNaN(a) || Number.isNaN(b) ? null : Math.round((b - a) / 86_400_000);
 }
 
-export const charCount = (value: string): number => [...value].length;
+export const charCount = (value: string): number => [...plain(value)].length;
 
 /** `RRRR-MM-DD` → `DD.MM.RRRR`. */
 const plDate = (value: string) => value.split('-').reverse().join('.');
@@ -273,7 +274,10 @@ function call(store: Store): Drawing {
   const fit = table(
     [610, 150],
     ['Dopasowanie', 'Ocena'],
-    FIT.map((f): Cell[] => [f.label, STATE[str(data[f.key])] ?? '']),
+    FIT.map((f): Cell[] => [
+      f.label,
+      { text: '', ...STATE[str(data[f.key])], edit: `call.${f.key}` },
+    ]),
     summary.bottom + 16,
   );
   const criteria = rows(data.criteria);
@@ -405,7 +409,7 @@ function submission(store: Store): Drawing {
     CHECKS.map((c, i): Cell[] => [
       { text: CHECKS[i - 1]?.group === c.group ? '' : c.group, bold: true, fill: C.cool },
       c.label,
-      STATE[str(data[c.key])] ?? '',
+      { text: '', ...STATE[str(data[c.key])], edit: `submission.${c.key}` },
     ]),
     28,
   );
